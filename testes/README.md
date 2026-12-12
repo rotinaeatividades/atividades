@@ -34,4 +34,4 @@ Os testes de versões antigas continuam valendo: confirmam que nada do que já f
 Ao rodar numa versão nova, ajuste só a linha que confere o número da versão.
 | teste_v133.py | V1.00.33 | Anexo que não salva (pasta movida/renomeada): instrução em português, botão para escolher a pasta de novo e salvar sozinho |
 | teste_v134.py | V1.00.34 | ⏳ Aguardando numa janela no centro (sem a coluna da esquerda; muda junto com a agenda; Esc/✕/clique fora fecham; filtro) · aviso do backup em português (HTML ou pasta mudou de lugar) |
-| teste_v138.py | V1.00.38 | Escolher o arquivo do app com a pasta de backup sem autorização: aviso em português com botão Autorizar (sem o erro em inglês), backup do dia + cópia do app depois de autorizar, recusa sem erro |
+| teste_v138.py | V1.00.38 | Cópia do app no backup com o nome "App de Atividades-V….html" (as antigas "agenda-de-atividades-" continuam na limpeza das 10 últimas) · Escolher o arquivo do app com a pasta de backup sem autorização: aviso em português com botão Autorizar (sem o erro em inglês), backup do dia + cópia do app depois de autorizar, recusa sem erro |

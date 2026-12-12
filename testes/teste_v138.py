@@ -1,6 +1,6 @@
 """V1.00.38: ao escolher o arquivo do app com a pasta de backup ainda sem autorização (ex.: o app mudou
 de pasta ou de conta do Google), não aparece mais o erro em inglês do navegador. O app avisa em português
-e oferece o botão Autorizar, que autoriza a pasta, faz o backup do dia e copia o app. Só dados fictícios."""
+e oferece o botão Autorizar, que autoriza a pasta, faz o backup do dia e copia o app. A cópia do app no backup passa a se chamar "App de Atividades-V….html". Só dados fictícios."""
 import os
 PC = "file://" + os.environ.get("PC_HTML", "/home/claude/agenda-de-atividades.html")
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     ok(pg.evaluate("backupState") == "ok", "Backup fica ✓ (autorizado)")
     nomes = pg.evaluate("[...bkArqs.keys()]")
     ok("atividades-backup-2026-12-11.json" in nomes, "Backup da lista de hoje gravado")
-    ok("agenda-de-atividades-V1.00.38.html" in nomes, "Cópia do app V1.00.38 gravada")
+    ok("App de Atividades-V1.00.38.html" in nomes, "Cópia do app gravada com o nome novo: App de Atividades-V1.00.38.html")
     ok("app copiado" in pg.locator(".toast").inner_text(), "Confirmação em português")
     pg.screenshot(path=f"{OUT}/v138_autorizado_1366.png")
 
@@ -84,6 +84,16 @@ with sync_playwright() as p:
     pg.evaluate("() => { permPasta = 'granted'; appHandle = null; }")
     pg.click("#cfAppBtn"); pg.wait_for_timeout(300)
     ok("App copiado para a pasta de backup" in pg.locator(".toast").inner_text(), "Copia direto, como antes")
+    print("--- nome novo da cópia e limpeza das antigas (ficam as 10 últimas versões, nome antigo ou novo)")
+    ok("App de Atividades-V1.00.38.html" in pg.locator("#cfApp").inner_text(), "Ajustes mostra o nome novo da cópia")
+    pg.evaluate("""async () => { bkArqs.clear();
+      for (let i = 20; i <= 37; i++) bkArqs.set(`agenda-de-atividades-V1.00.${i}.html`, 'x');
+      await backupApp(true); await new Promise(r => setTimeout(r, 200)); }""")
+    apps = sorted(n for n in pg.evaluate("[...bkArqs.keys()]") if n.endswith(".html"))
+    print("  ficaram:", apps)
+    ok(len(apps) == 10, f"Ficam 10 cópias do app ({len(apps)})")
+    ok("App de Atividades-V1.00.38.html" in apps and "agenda-de-atividades-V1.00.37.html" in apps and "agenda-de-atividades-V1.00.29.html" in apps
+       and "agenda-de-atividades-V1.00.28.html" not in apps, "Apaga as mais antigas e mantém a nova + as 9 anteriores (nome antigo)")
     ok(erros == [], f"Sem erros de JavaScript {erros}")
     br.close()
 

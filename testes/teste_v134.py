@@ -117,7 +117,7 @@ with sync_playwright() as p:
             ok("requested file" not in t, "Texto técnico em inglês não aparece")
             pg.locator(".bk-pop").screenshot(path=f"{OUT}/v134_backup_app.png")
             pg.click("#bkAppDeNovo"); pg.wait_for_timeout(400)
-            ok(pg.evaluate("appHandle === appNovo") and pg.evaluate("bkArqs.has(`agenda-de-atividades-${APP_VERSAO}.html`)"), "Botão escolhe o HTML de novo e copia o app")
+            ok(pg.evaluate("appHandle === appNovo") and pg.evaluate("bkArqs.has(`App de Atividades-${APP_VERSAO}.html`)"), "Botão escolhe o HTML de novo e copia o app")
             ok(pg.locator(".bk-pop").count() == 0, "Janelinha do backup fecha depois de dar certo")
             # pasta do backup mudou de lugar
             pg.evaluate("async () => { backupDir = pastaSumida; await backupIfNeeded(); }")
