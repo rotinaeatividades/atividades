@@ -49,7 +49,7 @@ with sync_playwright() as p:
         pg.goto(PC); pg.wait_for_timeout(600)
         pg.evaluate("d => { db = normalizeDb(d); rollover(); document.getElementById('overlay').hidden = true; view.modo = '3d'; render(); }", DB)
         print(f"--- tela {w}x{h}")   # modo 3 dias (desde a V1.00.35 o modo painel tem a sua própria coluna ⏳, testada no teste_v136)
-        if w == 1366: ok(pg.evaluate("APP_VERSAO") == "V1.00.37", "PC mostra V1.00.37")
+        if w == 1366: ok(pg.evaluate("APP_VERSAO") == "V1.00.38", "PC mostra V1.00.38")
         # sem a coluna da esquerda
         ok(not pg.locator("#side").is_visible(), "Coluna ⏳ da esquerda não aparece mais")
         cx = pg.locator("#cal").bounding_box()["x"]
@@ -117,7 +117,7 @@ with sync_playwright() as p:
             ok("requested file" not in t, "Texto técnico em inglês não aparece")
             pg.locator(".bk-pop").screenshot(path=f"{OUT}/v134_backup_app.png")
             pg.click("#bkAppDeNovo"); pg.wait_for_timeout(400)
-            ok(pg.evaluate("appHandle === appNovo") and pg.evaluate("bkArqs.has(`agenda-de-atividades-${APP_VERSAO}.html`)"), "Botão escolhe o HTML de novo e copia o app")
+            ok(pg.evaluate("appHandle === appNovo") and pg.evaluate("bkArqs.has(`App de Atividades-${APP_VERSAO}.html`)"), "Botão escolhe o HTML de novo e copia o app")
             ok(pg.locator(".bk-pop").count() == 0, "Janelinha do backup fecha depois de dar certo")
             # pasta do backup mudou de lugar
             pg.evaluate("async () => { backupDir = pastaSumida; await backupIfNeeded(); }")
