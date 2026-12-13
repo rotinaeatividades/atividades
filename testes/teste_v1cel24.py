@@ -51,7 +51,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     print("Tablet deitado (Xiaomi Pad 6 ≈ 1280 x 800)")
     pg, er = abrir(br, 1280, 800, "tablet_deitado")
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.24", "Celular mostra V1.00.24")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.25", "Celular mostra V1.00.25")
     ok(pg.evaluate("document.documentElement.classList.contains('tab')"), "Reconhece o tablet deitado")
     ok(pg.locator("main.painel > section.col").count() == 3, "Painel com 3 colunas")
     ok(not pg.is_visible("#tabs"), "Abas de baixo escondidas no tablet")
