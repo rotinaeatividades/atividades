@@ -1,6 +1,7 @@
 """Monta o index.html do celular copiando as regras do arquivo do computador (mesmas regras nos dois)."""
-import re, sys
-DESK = '/home/claude/agenda-de-atividades.html'
+import os, re, sys
+# caminhos podem ser trocados por variáveis: PC_HTML (app do PC montado), TEMPLATE e SAIDA
+DESK = os.environ.get('PC_HTML', '/home/claude/agenda-de-atividades.html')
 src = open(DESK, encoding='utf-8').read()
 lines = src.split('\n')
 FUNCS = ['iso','addDays','today0','br','uid','esc','easter','holidays','lastDayOfMonth','ruleMatches','ruleText','generateRecurring',
@@ -31,7 +32,7 @@ def grab_const(name):
 for c in CONSTS: out.append(grab_const(c))
 for f in FUNCS: out.append(grab_func(f))
 core = '/* ---- Regras copiadas do arquivo do computador (agenda-de-atividades.html) ---- */\n' + '\n'.join(out) + '\n/* ---- fim das regras compartilhadas ---- */'
-tpl = open('/home/claude/mobile/index.template.html', encoding='utf-8').read()
+tpl = open(os.environ.get('TEMPLATE', '/home/claude/mobile/index.template.html'), encoding='utf-8').read()
 assert '/*__CORE__*/' in tpl
-open('/home/claude/mobile/site/index.html', 'w', encoding='utf-8').write(tpl.replace('/*__CORE__*/', core))
+open(os.environ.get('SAIDA', '/home/claude/mobile/site/index.html'), 'w', encoding='utf-8').write(tpl.replace('/*__CORE__*/', core))
 print('ok', len(FUNCS), 'funções')

@@ -1,0 +1,283 @@
+</head>
+<body>
+  <div id="dica"></div>
+  <div class="topbar">
+    <h1>Atividades <span class="ver" id="verTopo" title="Versão do aplicativo do computador"></span></h1>
+    <div class="tabs"><button id="tabAgenda" class="on">📅<span class="lbl"> Agenda</span></button><button id="tabGas" title="Financeiro do setor: contratos por etapas, gastos avulsos e previsão de 60 dias">💰<span class="lbl"> Financeiro</span></button></div>
+    <button class="btn primary" id="btnNova" title="Nova atividade em qualquer data, com detalhes (Shift+N)">+ Atividade</button>
+    <button class="btn" id="buscaBtn" title="Buscar qualquer atividade e ver quando foi concluída (Ctrl+F)">🔎<span class="lbl"> Buscar</span></button>
+    <button class="btn" id="brBtn" title="Briefing técnico dos empreendimentos e bloco de notas">📒<span class="lbl"> Briefing</span></button>
+    <button class="btn" id="mdBtn" title="Memorial descritivo: construtora, Caixa, infraestrutura e comercial">📐<span class="lbl"> Memorial</span></button>
+    <button class="btn only-agenda" id="marcosBtn" title="Próximos marcos (datas importantes)">⚑<span class="lbl"> Marcos</span></button>
+    <button class="btn only-agenda" id="toggleSide" title="Pedidos aguardando resposta (abre numa janela)">⏳</button>
+    <button class="btn only-agenda nav-d" id="dPrev" title="Dia anterior (seta ←)">‹ dia</button>
+    <button class="btn only-agenda" id="goToday" title="Ir para hoje (H)">Hoje</button>
+    <button class="btn only-agenda nav-d" id="dNext" title="Próximo dia (seta →)">dia ›</button>
+    <input type="date" class="only-agenda nav-d" id="dData" title="Ir para uma data: digite e aperte Enter (para voltar, clique em Hoje)">
+    <button class="btn only-agenda" id="modoBtn"></button>
+    <select class="filtro only-agenda" id="filtro" title="Mostrar só um empreendimento"></select>
+    <span class="range only-agenda" id="range"></span>
+    <span class="spacer"></span>
+    <button class="btn bell" id="bellBtn" title="Avisos de prazos e respostas">🔔</button>
+    <button class="btn" id="undoBtn" disabled title="Nada para desfazer">↶</button>
+    <span class="status" id="status"><span class="dot"></span><span id="statusText">Sem arquivo</span></span>
+    <button class="btn bk" id="backupBtn" title="Backup automático">🛡</button>
+    <div class="menu-w">
+      <button class="btn" id="menuBtn" title="Mais opções">☰</button>
+      <div class="menu-dd" id="menuDd" hidden>
+        <button id="tabRel" title="Relatórios (R)">📊 Relatórios</button>
+        <button id="btnPaste" title="Adicionar várias atividades de uma vez">+ Lista de atividades…</button>
+        <button id="menuBk">🛡 Backup</button>
+        <button id="ajBtn" title="Ajustes e configurações">⚙ Ajustes</button>
+        <button id="menuHelp">❔ Ajuda e atalhos (?)</button>
+      </div>
+    </div>
+  </div>
+  <div class="filter-banner only-agenda" id="filterBanner"></div>
+
+  <section class="gastos only-gas" id="gastos"></section>
+  <section class="report only-rel" id="report">
+    <div class="print-title" id="printTitle"></div>
+    <div class="rfilters">
+      <label class="f search"><span>Buscar por palavra-chave</span><input id="rQ" type="search" placeholder="Ex.: alvará, IPTU, Caixa, S091…"></label>
+      <label class="f"><span>Empreendimento</span><select id="rProj"></select></label>
+      <label class="f"><span>Situação</span>
+        <select id="rSt">
+          <option value="">Todas</option><option value="pend">Pendentes</option><option value="late">Pendentes há mais de 7 dias</option>
+          <option value="wait">Aguardando resposta</option><option value="done">Concluídas</option><option value="marco">Marcos</option>
+        </select></label>
+      <label class="f"><span>Período (data da atividade ou da conclusão)</span>
+        <select id="rPer">
+          <option value="">Tudo</option><option value="hoje">Hoje</option><option value="semana">Esta semana</option>
+          <option value="sem-passada">Semana passada</option><option value="mes">Este mês</option><option value="mes-passado">Mês passado</option>
+          <option value="custom">Escolher datas…</option>
+        </select></label>
+      <label class="f" id="rDeWrap"><span>De</span><input id="rDe" type="date"></label>
+      <label class="f" id="rAteWrap"><span>Até</span><input id="rAte" type="date"></label>
+      <label class="f chk"><input type="checkbox" id="rGroup" checked> Agrupar por empreendimento</label>
+    </div>
+    <div class="cards" id="rCards"></div>
+    <div class="rtools">
+      <span class="muted" id="rCount" style="color:var(--muted)"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="rClear">Limpar filtros</button>
+      <button class="btn" id="rCsv">⬇ Baixar planilha (CSV)</button>
+      <button class="btn" id="rSum">📋 Resumo da semana</button>
+      <button class="btn" id="rStatus" title="PDF para reuniões: concluído, em andamento, aguardando, próximos marcos e vencimentos">📋 Status por empreendimento (PDF)</button>
+      <button class="btn" id="rPrint">🖨 Imprimir / PDF</button>
+    </div>
+    <div id="rBody"></div>
+  </section>
+
+  <div class="layout only-agenda" id="layout">
+    <div class="aguard-bg" id="aguardBg"></div>
+    <aside id="side" role="dialog" aria-label="Aguardando resposta">
+      <button class="btn ag-x" id="aguardX" title="Fechar (Esc)">✕</button>
+      <div id="waitBox"></div>
+    </aside>
+
+    <div class="pcol" id="agCol"></div>
+    <main>
+      <div class="expand" id="expTop">
+        <span>Semanas anteriores:</span>
+        <button class="btn" id="addBefore">+ 1 semana</button>
+        <button class="btn" id="remBefore">− 1 semana</button>
+      </div>
+      <div class="grid weekdays" id="wkHead"></div>
+      <div class="grid" id="cal"></div>
+      <div class="expand" id="expBot">
+        <span>Próximas semanas:</span>
+        <button class="btn" id="addAfter">+ 1 semana</button>
+        <button class="btn" id="remAfter">− 1 semana</button>
+      </div>
+      <div class="hint" id="hintTxt">
+        Toda atividade nova entra no dia de hoje: clique no espaço vazio do dia (Enter salva, Esc cancela). Para programar para outro dia, clique no dia desejado ou arraste a atividade. Clique no texto para editar. Arraste para mudar de dia.<br>
+        ⭐ coloca no foco do dia (topo). 📝 abre prazo final, checklist, observações e repetição (todo dia útil, toda semana ou todo mês). 🛡 Backup guarda uma cópia por dia. Empreendimento: clique na etiqueta colorida (ou em 🏷️ ao passar o mouse) para escolher ou criar um novo; ou digite <code>NP2: Renovar alvará</code> com um empreendimento que já existe. Para criar um marco (evento sem checkbox), comece com <code>!</code>, ex.: <code>! Hit Home: Início entrega das chaves</code>.<br>
+        Atalhos: <code>N</code> nova atividade · <code>/</code> buscar · <code>H</code> hoje · <code>?</code> ajuda.<br>
+        Atividades não concluídas passam sozinhas para hoje; <span style="color:var(--late)">↻ 08/12</span> mostra a data original.<br>
+        Pediu algo e está esperando resposta? Passe o mouse na atividade e clique em <b>⏳</b>: diga quem precisa responder e até quando. O pedido fica concluído hoje e, já a partir de hoje, aparece a atividade <b>⏳ aguardando resposta</b>, todos os dias, até você marcá-la quando a resposta chegar. Se o prazo passar, aparece <span style="color:var(--late)">⚠ era para ter vindo em…</span>
+      </div>
+    </main>
+    <div class="pcol" id="rdCol"></div>
+  </div>
+
+  <!-- Conexão com o arquivo -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="panel">
+      <h2 id="ovTitle"></h2>
+      <p id="ovText"></p>
+      <div class="actions" id="ovActions"></div>
+      <div class="err" id="ovErr"></div>
+    </div>
+  </div>
+
+  <!-- Colar lista -->
+  <!-- Resumo da semana -->
+  <div class="overlay" id="sumOv" hidden>
+    <div class="panel wide">
+      <h2>📋 Resumo da semana</h2>
+      <div class="seg"><button class="btn" data-w="0">Esta semana</button><button class="btn" data-w="1">Semana passada</button></div>
+      <p style="margin:0 0 8px">Texto pronto para colar em e-mail, mensagem ou documento. Respeita o empreendimento escolhido no relatório.</p>
+      <textarea id="sumText" readonly></textarea>
+      <div class="row"><button class="btn" id="sumClose">Fechar</button><button class="btn primary" id="sumCopy">Copiar texto</button></div>
+    </div>
+  </div>
+
+  <!-- Página do empreendimento -->
+  <div class="overlay" id="ppOv" hidden><div class="panel wide" id="ppBody"></div></div>
+  <div class="overlay" id="brOv" hidden><div class="br-wrap"><aside class="br-side" id="brSide"></aside><section class="br-main" id="brMain"></section></div><input type="file" id="brFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><input type="file" id="brLogoFile" accept="image/*" hidden></div>
+  <div class="overlay" id="mdOv" hidden><div class="br-wrap"><aside class="br-side" id="mdSide"></aside><section class="br-main" id="mdMain"></section></div><input type="file" id="mdFile" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
+  <div class="overlay" id="mdItOv" hidden><div class="panel" id="mdItBody" role="dialog"></div></div>
+  <div class="soc-ov" id="socOv" hidden><div class="soc-modal" id="socModal" role="dialog"></div></div>
+  <div class="overlay" id="stOv" hidden><div class="panel" id="stBody" style="max-width:440px"></div></div>
+  <div class="overlay" id="ctOv" hidden><div class="panel wide ct" id="ctBody"></div></div>
+  <div class="overlay" id="vcOv" hidden><div class="panel" id="vcBody"></div></div>
+
+  <!-- Ajustes -->
+  <div class="overlay" id="ajOv" hidden>
+    <div class="panel wide aj">
+      <div class="aj-head"><h2>⚙ Ajustes</h2>
+        <nav class="aj-nav"><a data-s="sEmp">Empreendimentos</a><a data-s="sCal">Calendário</a><a data-s="sReg">Prazos e alertas</a><a data-s="sArq">Arquivo e backup</a><a data-s="sOut">Outros</a></nav></div>
+      <div class="aj-body" id="ajBody">
+        <section id="sEmp">
+          <h3>🏷️ Empreendimentos</h3>
+          <p class="aj-p">Altere o nome ou a cor direto na lista. <b>Excluir</b> só marca a linha; nada é aplicado até você clicar em <b>OK</b>. Ao excluir, as atividades continuam existindo, só ficam sem etiqueta. Dar a um empreendimento o nome de outro junta os dois.<br>
+            A <b>sigla</b> (2 a 4 letras ou números, ex.: ARBO) aparece na agenda no lugar do nome, para economizar espaço; o nome completo aparece ao passar o mouse.<br>
+            Nas etiquetas gerais (ex.: "Geral"), que não são um empreendimento, desmarque <b>📒 Briefing</b> e <b>💰 Financeiro</b>. Nada é apagado: a etiqueta só sai da lista de briefings e da planilha do Financeiro. Se ela tiver algum valor previsto, continua aparecendo na planilha, para nenhum pagamento sumir.</p>
+          <table class="mg" id="mgTable"></table>
+          <div class="aj-add"><input id="mgNovo" placeholder="+ Novo empreendimento (digite e Enter)"></div>
+        </section>
+        <section id="sCal">
+          <h3>📅 Calendário</h3>
+          <div class="aj-grid">
+            <label>Semanas anteriores mostradas</label><input type="number" id="cfAntes" min="0" max="26">
+            <label>Próximas semanas mostradas</label><input type="number" id="cfDepois" min="1" max="52">
+            <label>Largura do dia de hoje</label><div class="aj-range"><input type="range" id="cfLarg" min="1.6" max="7" step="0.2"><span id="cfLargV"></span></div>
+            <label>Repetir as pendentes nos próximos dias</label><input type="checkbox" id="cfRep">
+            <label>Agrupar o dia de hoje por empreendimento</label><input type="checkbox" id="cfGrp" title="As atividades de hoje ficam em blocos, com o nome do empreendimento uma vez só no topo de cada bloco">
+            <label>Pagamentos no painel (coluna da direita)</label><div>próximos <select id="cfPagDias"><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="180">180</option></select> dias</div>
+          </div>
+        </section>
+        <section id="sReg">
+          <h3>⏰ Prazos e alertas</h3>
+          <div class="aj-grid">
+            <label>Avisar prazo final com antecedência de</label><div><input type="number" id="cfAviso" min="0" max="30"> dia(s)</div>
+            <label>Pendente fica <span style="color:#f39a2e">laranja</span> a partir de</label><div><input type="number" id="cfLaranja" min="1" max="90"> dia(s)</div>
+            <label>Pendente fica <span style="color:var(--late)">vermelha</span> a partir de</label><div><input type="number" id="cfVermelho" min="2" max="180"> dia(s)</div>
+            <label>Avisar marcos novos com antecedência de</label><div><input type="number" id="cfAvisoMarco" min="0" max="365"> dia(s)</div>
+            <label>Avisos do Windows</label><div><span id="cfNotif"></span> <button class="btn" id="cfNotifBtn" hidden>Ligar</button></div>
+          </div>
+          <p class="aj-p">O "laranja" também define o que o relatório e o resumo da semana chamam de pendente antiga.</p>
+          <h3 style="margin-top:16px">📅 Feriados locais</h3>
+          <p class="aj-p">Os feriados nacionais (inclusive Carnaval, Sexta-feira Santa e Corpus Christi) já são contados. Cadastre aqui os da sua cidade e do seu estado, um por linha:<br>
+            <code>08/09 Nossa Senhora da Luz</code> → todo ano &nbsp;·&nbsp; <code>24/12/2026 Ponto facultativo</code> → só naquele ano</p>
+          <textarea id="cfFeriados" rows="4" style="width:100%;background:#0b1119;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:13px"></textarea>
+        </section>
+        <section id="sArq">
+          <h3>💾 Arquivo e backup</h3>
+          <div class="aj-grid">
+            <label>Arquivo de atividades</label><div><b id="cfArq"></b> <button class="btn" id="cfTrocar">Trocar arquivo…</button></div>
+            <label>Tamanho do arquivo</label><div id="cfTam"></div>
+            <label>Cópia do app (HTML) no backup</label><div><span id="cfApp"></span> <button class="btn" id="cfAppBtn">Escolher o arquivo do app…</button></div>
+            <label>Backup automático</label><div><span id="cfBk"></span> <button class="btn" id="cfBkBtn">Configurar…</button></div>
+            <label>Pasta de anexos (prints, PDFs)</label><div><span id="cfAx"></span> <button class="btn" id="cfAxBtn">Escolher…</button></div>
+          </div>
+        </section>
+        <section id="sOut">
+          <h3>⌨️ Outros</h3>
+          <div class="aj-grid">
+            <label>Atalhos de teclado</label><div><button class="btn" id="cfKeys">Ver atalhos</button></div>
+            <label>Versão do aplicativo (computador)</label><div><b id="cfVer"></b></div>
+          </div>
+        </section>
+      </div>
+      <div class="aj-foot"><span id="ajMsg"></span><span class="spacer"></span><button class="btn" id="ajCancel">Cancelar</button><button class="btn primary" id="ajOk">OK</button></div>
+    </div>
+  </div>
+
+  <!-- Nova atividade -->
+  <div class="overlay" id="novaOv" hidden>
+    <div class="panel nova">
+      <h2 id="nfH">+ Nova atividade</h2>
+      <div class="nf">
+        <label class="full">Atividade<input id="nfTit" placeholder="Ex.: Protocolar pedido de habite-se" autocomplete="off"></label>
+        <label>Agendar a partir de<input id="nfData" type="date"></label>
+        <label>Empreendimento<select id="nfProj"></select></label>
+        <label id="nfNovoWrap" class="full" hidden>Nome do novo empreendimento<input id="nfNovo" autocomplete="off"></label>
+        <label><span>⏰ Prazo final <small>(opcional)</small></span><input id="nfPrazo" type="date"></label>
+        <label>Repetir<select id="nfRep">
+          <option value="">Não repete</option><option value="util">Todo dia útil</option>
+          <option value="semanal" id="nfRepSem">Toda semana</option><option value="mensal" id="nfRepMes">Todo mês</option></select></label>
+        <label class="full"><span>☑ Checklist <small>(opcional — um item por linha, pode colar)</small></span><textarea id="nfCheck" rows="2"></textarea></label>
+        <label class="full"><span>📝 Observações <small>(opcional)</small></span><textarea id="nfObs" rows="2"></textarea></label>
+        <div class="full nf-chk">
+          <label><input type="checkbox" id="nfFoco"> ⭐ Colocar no foco do dia</label>
+          <label><input type="checkbox" id="nfMarco"> ⚑ É um marco (evento, sem checkbox)</label>
+        </div>
+        <div class="full nf-chk" id="nfMarcoOpc" hidden>
+          <label>Avisar <input type="number" id="nfAviso" min="0" max="365" style="width:64px;padding:4px 6px"> dias antes</label>
+          <label><input type="checkbox" id="nfAnual"> 🔁 Repete todo ano</label>
+        </div>
+      </div>
+      <div class="err" id="nfErr"></div>
+      <div class="row"><span style="flex:1;color:var(--muted);font-size:12px;align-self:center">Ctrl+Enter salva</span>
+        <button class="btn" id="nfCancel">Cancelar</button><button class="btn primary" id="nfOk">OK</button></div>
+      <div id="nfInfo" style="color:var(--muted);font-size:11.5px;margin-top:6px" hidden></div>
+    </div>
+  </div>
+
+  <!-- Visualizador de anexos -->
+  <div class="overlay" id="lbOv" hidden><div class="lb" id="lbBody"></div></div>
+
+  <!-- Marcos -->
+  <div class="overlay" id="bsOv" hidden>
+    <div class="panel wide bs">
+      <h2>🔎 Buscar atividade</h2>
+      <input id="bsQ" type="search" placeholder="Digite parte do nome, empreendimento, observação ou de quem é a resposta (ex.: ateste caixa)" autocomplete="off">
+      <div class="bs-info" id="bsInfo"></div>
+      <ul class="bs-list" id="bsList"></ul>
+      <div class="row"><span class="bs-dica">↑ ↓ escolhe · Enter mostra no calendário · Esc fecha</span><button class="btn" id="bsClose">Fechar</button></div>
+    </div>
+  </div>
+  <div class="overlay" id="mkOv" hidden><div class="panel wide" style="max-width:640px" id="mkBody"></div></div>
+
+  <!-- Atalhos -->
+  <div class="overlay" id="helpOv" hidden>
+    <div class="panel">
+      <h2>⌨️ Atalhos de teclado</h2>
+      <div class="keys">
+        <kbd>N</kbd><span>Nova atividade rápida no dia de hoje</span>
+        <kbd>Shift+N</kbd><span>Nova atividade com data e detalhes</span>
+        <kbd>📒</kbd><span>Briefing dos empreendimentos (clique numa informação para copiar) e bloco de notas</span>
+        <kbd>Ctrl+F</kbd><span>🔎 Buscar qualquer atividade (e ver quando foi concluída)</span>
+        <kbd>/</kbd><span>Abrir o relatório com o cursor na busca</span>
+        <kbd>← →</kbd><span>Dia anterior / próximo dia (no modo 3 dias)</span>
+        <kbd>H</kbd><span>Ir para hoje na agenda</span>
+        <kbd>A</kbd><span>Aba Agenda</span>
+        <kbd>R</kbd><span>Relatórios (também no menu ☰)</span>
+        <kbd>Ctrl+Z</kbd><span>Desfazer a última alteração</span>
+        <kbd>Esc</kbd><span>Fechar janelas</span>
+        <kbd>?</kbd><span>Mostrar esta ajuda</span>
+      </div>
+      <h2 style="margin-top:18px">💡 Como usar</h2>
+      <div class="help-uso">Toda atividade nova entra no dia de hoje: clique no espaço vazio do dia (Enter salva, Esc cancela). Para programar para outro dia, clique no dia desejado ou arraste a atividade. Clique no texto para editar. Arraste para mudar de dia.<br>
+        ⭐ coloca no foco do dia (topo). 📝 abre prazo final, checklist, observações e repetição (todo dia útil, toda semana ou todo mês). 🛡 Backup guarda uma cópia por dia. Empreendimento: clique na etiqueta colorida (ou em 🏷️ ao passar o mouse) para escolher ou criar um novo; ou digite <code>NP2: Renovar alvará</code> com um empreendimento que já existe. Para criar um marco (evento sem checkbox), comece com <code>!</code>, ex.: <code>! Hit Home: Início entrega das chaves</code>.<br>
+        Atalhos: <code>N</code> nova atividade · <code>/</code> buscar · <code>H</code> hoje · <code>?</code> ajuda.<br>
+        Atividades não concluídas passam sozinhas para hoje; <span style="color:var(--late)">↻ 08/12</span> mostra a data original.<br>
+        Pediu algo e está esperando resposta? Passe o mouse na atividade e clique em <b>⏳</b>: diga quem precisa responder e até quando. O pedido fica concluído hoje e, já a partir de hoje, aparece a atividade <b>⏳ aguardando resposta</b>, todos os dias, até você marcá-la quando a resposta chegar. Se o prazo passar, aparece <span style="color:var(--late)">⚠ era para ter vindo em…</span></div>
+      <div class="row"><button class="btn" id="helpClose">Fechar</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="pasteOv" hidden>
+    <div class="panel">
+      <h2>Colar uma lista de atividades</h2>
+      <p>Uma atividade por linha. Marcadores como <code>*</code> ou <code>-</code> são ignorados. Use <code>Empreendimento: atividade</code> (com um empreendimento que já existe) para já separar. Elas entram no dia de hoje.</p>
+      <textarea id="pasteText" placeholder="* NP2: Renovar alvará&#10;* Converge: Pedir Risco"></textarea>
+      <div class="row">
+        <button class="btn" id="pasteCancel">Cancelar</button>
+        <button class="btn primary" id="pasteOk">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
