@@ -45,7 +45,7 @@ with sync_playwright() as p:
     pg.on("dialog", lambda dd: (dialogos.append(dd.message), dd.accept()))
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); persist = () => {}; window.copias = 0; fxCopiaAntes = async () => { copias++; return 'copia.json' }; document.getElementById('overlay').hidden = true; render(); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.42", "PC mostra V1.00.42")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.43", "PC mostra V1.00.43")
 
     print("--- regra de 'parecido'")
     casos = [("Piso", "Será entregue em porcelanato acetinado", "Sera entregue em porcelanato acetinaod", True, "1 letra trocada"),
