@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.on("dialog", lambda d: (dialogos.append(d.message), d.dismiss()))
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { localStorage.removeItem('brPremios'); db = normalizeDb(d); rollover(); document.getElementById('overlay').hidden = true; render(); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.40", "PC mostra V1.00.40")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.41", "PC mostra V1.00.41")
 
     print("--- barras de rolagem finas e escuras")
     css = pg.evaluate("[...document.styleSheets].flatMap(s => [...s.cssRules]).map(r => r.cssText).join('\\n')")
