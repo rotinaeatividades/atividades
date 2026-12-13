@@ -251,7 +251,7 @@
    As regras (passar pendentes para o dia seguinte, repetições, espera, etc.)
    são as MESMAS do arquivo do computador: o bloco abaixo é copiado de lá.
    ========================================================================= */
-const APP_VERSAO = "V1.00.25";          // versão do aplicativo do celular (aparece no menu e no rodapé)
+const APP_VERSAO = "V1.00.26";          // versão do aplicativo do celular (aparece no menu e no rodapé)
 let db = { versao: 1, atividades: [] };
 let view = { dia: null, aba: "dia", filtro: "" };
 function visible(a) { return !view.filtro || a.projeto === view.filtro; }
@@ -459,6 +459,10 @@ function mergeDb(base, local, remoto) {
     m.briefings = out; }
   m.contratos = porChave(base.contratos, local.contratos, remoto.contratos);
   if (local.socios || remoto.socios) m.socios = porChave(base.socios, local.socios, remoto.socios);    // 👥 cadastro de sócios (V1.00.40): sócio a sócio
+  if (local.memoriais || remoto.memoriais) m.memoriais = porChave(base.memoriais, local.memoriais, remoto.memoriais);    // 📐 memorial descritivo (V1.00.41): um por empreendimento
+  if (m.memoriais && !Object.keys(m.memoriais).length) delete m.memoriais;
+  if (local.memBiblioteca || remoto.memBiblioteca) m.memBiblioteca = J(local.memBiblioteca) !== J(base.memBiblioteca) ? local.memBiblioteca : remoto.memBiblioteca;   // 📚 biblioteca do memorial (todos os empreendimentos)
+  if (!m.memBiblioteca) delete m.memBiblioteca;
   m.avulsos = porChave(base.avulsos, local.avulsos, remoto.avulsos);
   if (!Object.keys(m.avulsos).length) delete m.avulsos;
   m.brNotasPdf = J(local.brNotasPdf) !== J(base.brNotasPdf) ? local.brNotasPdf : remoto.brNotasPdf;
