@@ -1,0 +1,33 @@
+# Ordem dos pedaços que formam o agenda-de-atividades.html (montar_pc.py junta nesta ordem).
+# "pc:" = arquivo em fonte/pc/ (GitHub) · "privado:" = arquivo da pasta privada (NUNCA vai para o GitHub)
+pc:00_inicio.html
+privado:favicon.html
+pc:css/01_geral.css
+pc:css/02_janelas.css
+pc:css/03_memorial.css
+pc:01_tela.html
+pc:js/01_arquivo_sincronizar_desfazer.js
+pc:js/02_regras_datas_visualizacao.js
+pc:js/03_desenhar_agenda_painel.js
+pc:js/04_interacoes_relatorios.js
+pc:js/05_avisos_marcos_ajustes_menu.js
+pc:js/06_atividade_anexos_historico_busca.js
+privado:br_sementes.js
+pc:js/07_briefing_premio_pdf.js
+pc:js/08_socios_parte1.js
+privado:blue_logo.js
+pc:js/08_socios_parte2.js
+pc:js/09_briefing_excel_vinculo.js
+pc:js/10_financeiro.js
+pc:js/11_financeiro_excel_etapas.js
+pc:js/12_revisoes_status_atalhos_repeticao_detalhes.js
+pc:js/13_backup_etiquetas_aguardando_arrastar.js
+privado:md_infra_padrao.js
+pc:js/14_memorial_constantes.js
+pc:js/15_memorial_documentos_word.js
+pc:js/16_memorial_importar_word.js
+pc:js/17_memorial_tela.js
+pc:js/18_memorial_cliques.js
+privado:md_moldes.js
+pc:js/19_memorial_word_moldes.js
+pc:99_fim.html

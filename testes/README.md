@@ -15,6 +15,8 @@ CEL_HTML=/caminho/mobile/site/index.html \
 python3 testes/teste_v131.py
 ```
 
+Desde V1.00.44 o `PC_HTML` é o arquivo **montado** pelo `fonte/montar_pc.py` (veja `fonte/pc/LEIA-ME.md`).
+
 Rodar todos: `for t in testes/teste_v1*.py; do python3 "$t"; done`. Cada teste termina com `RESULTADO: TUDO OK`.
 
 Variáveis opcionais: `CHROME` (caminho do Chrome) e `OUT` (pasta dos prints; padrão `/tmp/agenda-testes`).
@@ -40,3 +42,4 @@ Ao rodar numa versão nova, ajuste só a linha que confere o número da versão.
 | teste_v141.py | V1.00.41 · celular V1.00.26 | 📐 Memorial descritivo: botão e janela (cabe em 1366x768), começar do modelo, importar o memorial geral do Word (conferência, ambientes, 📚 biblioteca, 🏷 marcas → [[MARCAS:…]], desfazer), editor de item "só neste ambiente / em todos", Word da construtora, Caixa, infraestrutura e comercial + PDF comercial, MINUTA e revisão, merge do memorial e da biblioteca no PC e no celular |
 | teste_v142.py | V1.00.42 | 📚 Biblioteca sem duplicados: na importação compara com a biblioteca inteira (1-2 letras, ordem das palavras; números e palavras curtas diferentes nunca juntam), conferência com os parecidos marcados, 🔀 Procurar parecidos + Juntar (conta ambientes, cópia antes, memorial emitido volta a MINUTA) e ↩ Desfazer a última junção |
 | teste_v143.py | V1.00.43 | 📐 Word no formato dos modelos originais (construtora, Caixa, infraestrutura: fontes, cabeçalho, rodapé, logo; MINUTA só antes da Rev. 00; logo do briefing na construtora) · identificação da Caixa completada com o briefing (nome um pouco diferente) e aviso quando não acha · Pontos com ▲▼ (mínimo 0) e títulos escuros · ◀ Anterior / Próximo ▶ e "Ir para…" nos ambientes |
+| teste_v144.py | V1.00.44 | 🧩 Código em módulos (`fonte/pc/` + `fonte/montar_pc.py`): montagem idêntica à versão anterior (só muda a versão), nada privado nos módulos (para se aparecer logo/CNPJ), pasta privada recriável do HTML instalado, celular gerado igual, telas (painel, briefing, Financeiro, memorial) iguais pixel a pixel à V1.00.43. Variáveis extras: `PC_ANTIGO` (HTML da versão anterior) e `PRIVADO` (pasta privada) |

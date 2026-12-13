@@ -37,7 +37,7 @@ with sync_playwright() as p:
       db.briefings = { "Residencial Alfa": novoBriefing({ socios: [emp, anaA, carlos] }), "Residencial Beta": novoBriefing({ socios: [emp, anaB, marina] }) };
       db.briefings["Residencial Alfa"].upd = "2026-12-10T10:00:00Z"; db.briefings["Residencial Beta"].upd = "2026-12-01T10:00:00Z";
       persist = () => {}; document.getElementById('overlay').hidden = true; render(); }""", [DB, EMP, ANA_A, ANA_B, CARLOS, MARINA])
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.43", "PC mostra V1.00.43")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.44", "PC mostra V1.00.44")
 
     print("--- 1ª vez: cadastro montado a partir dos briefings")
     ok(pg.evaluate("socSincronizar()") is True, "Cadastro criado")

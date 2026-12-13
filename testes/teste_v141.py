@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.on("dialog", lambda dd: (dialogos.append(dd.message), dd.accept()))
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); persist = () => {}; fxCopiaAntes = async () => null; document.getElementById('overlay').hidden = true; render(); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.43", "PC mostra V1.00.43")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.44", "PC mostra V1.00.44")
 
     print("--- botão 📐 Memorial e janela")
     ok(pg.locator("#mdBtn").is_visible(), "Botão 📐 na barra de cima")

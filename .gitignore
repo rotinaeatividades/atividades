@@ -1,0 +1,10 @@
+# Nunca vão para o GitHub (regras de segurança do projeto)
+atividades*.json
+agenda-de-atividades*.html
+privado/
+fonte-privada/
+br_sementes.js
+blue_logo.js
+md_moldes.js
+md_infra_padrao.js
+favicon.html
