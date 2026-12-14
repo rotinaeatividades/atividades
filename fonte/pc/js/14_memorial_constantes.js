@@ -63,6 +63,7 @@ function mdPrivativo(a) { return /privativ/i.test(norm(a.grupo || "")); }
 // o que o briefing já sabe (para não digitar de novo)
 function mdAcharBriefing(k) {        // o 📒 briefing do empreendimento, mesmo com o nome escrito um pouco diferente
   const bs = db.briefings || {}; if (bs[k]) return bs[k];
+  const ap = typeof apelidoDe === "function" ? apelidoDe(k) : ""; if (ap && bs[ap]) return bs[ap];   // 🔗 apelido (V1.00.45)
   const n = t => mdNorm(t).replace(/\b(residencial|condominio|edificio|empreendimento)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
   const alvo = n(k); if (!alvo) return null;
   const ks = Object.keys(bs);

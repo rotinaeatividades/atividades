@@ -95,6 +95,7 @@ function mdLigarEventos() {
     const amb = m && m.ambientes.find(x => x.id === mdAmb);
     switch (a) {
       case "importar": return fileIn.click();
+      case "juntaremp": return abrirJuntarEmp(mdSel !== "__bib" ? mdSel : "");
       case "criar": db.memoriais = db.memoriais || {}; db.memoriais[mdSel] = mdNovo(mdSel); mdAba = "dados"; return mdSalvar(mdSel);
       case "copiar": { const de = document.getElementById("mdCopiarDe").value, x = JSON.parse(JSON.stringify(db.memoriais[de]));
         Object.assign(x, { criado: new Date().toISOString(), rev: null, revisoes: [], revBase: null, cab: mdCabDoBriefing(mdSel), dados: mdDadosDoBriefing(mdSel) });
@@ -177,6 +178,7 @@ function mdLigarEventos() {
     const el = e.target, ds = el.dataset, bib = mdBib();
     if (el.id === "mdBibFiltro") { mdBibFiltro = el.value; return renderMd(); }
     if (el.id === "mdIrAmb") { mdAmb = el.value; return renderMd(); }
+    if (el.id === "mdEmpSel") { mdSel = el.value; mdImport = null; mdAmb = null; return renderMd(); }
     if (ds.juntar != null) { mdImport.marcarJuntar[ds.juntar] = el.checked; return; }
     if (ds.bib) {
       const a = bib.acab[ds.bib], u = mdUso(ds.bib);

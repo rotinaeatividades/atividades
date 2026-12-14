@@ -30,6 +30,7 @@ function handleItemClick(e) {
   } else if (e.target.closest(".check")) {
     if (!a.feita && a.check && a.check.some(c => !c.ok) &&
         !confirm(`Ainda há ${a.check.filter(c => !c.ok).length} item(ns) do checklist sem marcar.\n\nConcluir a atividade mesmo assim?`)) return true;
+    const antes = { data: a.data, foco: a.foco };   // para o "Cancelar" da janela 📒 do briefing
     a.feita = !a.feita;
     if (a.feita) {
       delete a.foco;
@@ -44,7 +45,7 @@ function handleItemClick(e) {
       delete a.pedido;
     }
     rollover(); persist(); render();
-    if (a.feita) vincAoConcluir(a);                // 📒 atividade vinculada: pergunta os dados para o briefing
+    if (a.feita) vincAoConcluir(a, antes);                // 📒 atividade vinculada: pergunta os dados para o briefing
     if (a.feita) finAoConcluir(a);                 // 💰 etapa de contrato: registra a entrega e oferece a próxima
   } else if (e.target.closest(".wait, .wait-line, .wicon, .gw, .pedido-line")) {
     const espera = waitChildOf(a);

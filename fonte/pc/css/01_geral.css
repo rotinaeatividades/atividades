@@ -490,7 +490,7 @@
   .aj-grid input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--today); justify-self: start; }
   .aj-range { display: flex; gap: 8px; align-items: center; }
   .aj-range input { accent-color: var(--today); width: 180px; }
-  .aj-add { margin-top: 8px; } .aj-add input { width: 100%; }
+  .aj-add { margin-top: 8px; display: flex; gap: 8px; } .aj-add input { flex: 1; min-width: 0; }
   .aj-foot { display: flex; gap: 8px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--line); background: #101824; }
   .aj-foot .spacer { flex: 1; }
   #ajMsg { font-size: 12px; color: var(--today); }
