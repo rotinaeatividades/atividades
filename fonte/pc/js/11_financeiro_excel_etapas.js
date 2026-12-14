@@ -210,7 +210,7 @@ function fxSN(s) {
 function fxProj(s) {                       // nome da etiqueta | "" | undefined (não encontrada)
   s = String(s || "").trim(); if (!s) return "";
   const ps = allProjects();
-  return ps.find(p => norm(p) === norm(s)) || ps.find(p => siglaDe(p) && siglaDe(p) === s.toUpperCase()) || undefined;
+  return ps.find(p => norm(p) === norm(s)) || ps.find(p => siglaDe(p) && siglaDe(p) === s.toUpperCase()) || ps.find(p => p === apelidoDe(s)) || undefined;
 }
 function fxSugestao(s) {
   const n = norm(s), ps = allProjects();

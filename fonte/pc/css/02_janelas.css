@@ -73,6 +73,20 @@
   .br-padrao b { color: var(--text); }
   .br-nota { font-size: 12px; color: var(--marco); margin: -2px 0 8px; }
   #vcOv { z-index: 27; }
+  #juOv { z-index: 60; }
+  .panel.ju { width: min(760px, 94vw); }
+  .ju-sel { display: flex; gap: 10px; align-items: flex-end; margin: 10px 0; }
+  .ju-sel label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .ju-sel select, .ju-apel input { background: #0e141c; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 7px; font: inherit; font-size: 13px; }
+  .ju-seta { color: var(--muted); padding-bottom: 7px; }
+  .ju-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0; }
+  .ju-tab th, .ju-tab td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .ju-tab th { background: #16202d; }
+  .ju-esc { background: #2b2213; border: 1px solid #6b5220; color: #f3c46b; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; margin: 8px 0; line-height: 1.7; }
+  .ju-esc label { margin-left: 12px; color: var(--text); cursor: pointer; } .ju-esc small { display: block; color: var(--muted); }
+  .ju-vai { font-size: 12.5px; margin: 8px 0; line-height: 1.5; } .ju-vai ul { margin: 4px 0 0 18px; padding: 0; }
+  .ju-apel { display: block; font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.5; } .ju-apel input { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; }
+  .ju-ap { font-size: 12px; margin: 6px 0; } .ju-ap div { margin: 3px 0 3px 12px; }
   #vcBody { max-width: 420px; }
   .vc-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
   .nf.vc { display: grid; gap: 3px; }

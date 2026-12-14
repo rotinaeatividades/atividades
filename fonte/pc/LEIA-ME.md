@@ -30,12 +30,13 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/11_financeiro_excel_etapas.js` | 🔁 Financeiro no Excel (baixar/importar/conferência), telas do Financeiro, 📅 etapas na agenda |
 | `js/12_revisoes_status_atalhos_repeticao_detalhes.js` | 🔁 revisões do briefing, 📋 relatório de status, painel de marcos, ⌨️ atalhos, repetições, janela 📝 detalhes |
 | `js/13_backup_etiquetas_aguardando_arrastar.js` | 🛡 backup e cópia do app, etiquetas/empreendimentos, ⏳ aguardando, arrastar e soltar, `startup()` |
+| `js/13b_juntar_empreendimentos.js` | 🔗 juntar empreendimentos duplicados (V1.00.45), apelidos (`db.config.apelidos`, `apelidoDe`), ↩ desfazer a última junção (IndexedDB `juDesfazer`) |
 | `js/14_memorial_constantes.js` | 📐 memorial: constantes, modelos e dados iniciais |
 | `js/15_memorial_documentos_word.js` | 📐 montar os documentos (construtora, Caixa, comercial) e gerar Word/PDF |
 | `js/16_memorial_importar_word.js` | 📐 importar do Word (.docx) e 🔀 textos parecidos |
 | `js/17_memorial_tela.js` | 📐 tela do memorial (abas 1 a 7, 📚 biblioteca, conferência) |
 | `js/18_memorial_cliques.js` | 📐 cliques e edições do memorial |
-| `js/19_memorial_word_moldes.js` | 📐 Word a partir dos moldes originais (V1.00.43) |
+| `js/19_memorial_word_moldes.js` | 📐 Word a partir dos moldes originais (V1.00.43) e `mdWordArrumar` (V1.00.45: paginação, tabelas centralizadas, colunas sem palavra quebrada, para os 4 Word) |
 | `99_fim.html` | `</body></html>` |
 
 ## Pedaços privados (NUNCA no GitHub)

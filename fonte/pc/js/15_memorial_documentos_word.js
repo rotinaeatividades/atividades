@@ -131,7 +131,6 @@ function mdTabRevestimentos(m) {
     return [mdPrivativo(a) ? "ÁREA PRIVATIVA" : "ÁREA COMUM", (a.sub ? a.sub + " — " : "") + a.nome, [...piso, ...rod.map(r => "Rodapé: " + r)].join("\n") || "Não se aplica",
       par.join("\n") || "Não se aplica", teto.join("\n") || "Não se aplica", pei.join("\n") || "Não se aplica"];
   });
-  linhas.forEach((l, i) => { if (i && linhas[i - 1][0] === l[0] && !l._g) l[0] = ""; });
   return { k: "tab", cab: true, titulo: "REVESTIMENTOS, ACABAMENTOS E PINTURA", colunas: ["", "AMBIENTE", "PISO, RODAPÉ E SOLEIRA", "PAREDE", "TETO", "PEITORIL"], larg: [9, 17, 20, 22, 20, 12], linhas, peq: true };
 }
 function mdTabComplementos(m) {
@@ -146,7 +145,7 @@ function mdTabComplementos(m) {
 function mdTabPontosCx(m) {
   const p = m.pontos || {}, ls = (p.linhas || []).filter(r => r.some(x => String(x).trim()));
   return { k: "tab", cab: true, titulo: "INSTALAÇÕES ELÉTRICAS – NÚMERO DE PONTOS", colunas: ["", ...(p.colunas || [])],
-    linhas: [...ls.map((r, i) => [i ? "" : "ÁREA PRIVATIVA", ...r]), ["ÁREA COMUM", "Ambientes de uso comum", ...((p.colunas || []).slice(1).map((_, j) => j ? "" : "Conforme projeto"))]], peq: true, centro: true };
+    linhas: [...ls.map(r => ["ÁREA PRIVATIVA", ...r]), ["ÁREA COMUM", "Ambientes de uso comum", ...((p.colunas || []).slice(1).map(() => "Conforme projeto"))]], peq: true, centro: true };
 }
 function mdTabMarcasCx() {
   const mc = mdBib().marcas.filter(c => c.marcas.length);
@@ -245,20 +244,20 @@ function mdDocxTabela(b, larguraTotal) {
   if (b.cab && b.colunas && b.colunas.length) rows.push(linha(b.colunas, { b: true, shd: MD_AZUL_CLARO, cor: MD_AZUL, cab: true, centro: true }));
   b.linhas.forEach((r, i) => rows.push((b.faixas || []).includes(i) ? linha(r, { b: true, shd: MD_AZUL_CLARO, cor: MD_AZUL }) : linha(r)));
   const bd = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(x => `<w:${x} w:val="single" w:sz="4" w:space="0" w:color="BFC7D2"/>`).join("")}</w:tblBorders>`;
-  return `<w:tbl><w:tblPr><w:tblW w:w="${larguraTotal}" w:type="dxa"/>${bd}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.join("")}</w:tbl>${mdPara("", { depois: 60 })}`;
+  return `${b.rotulos || b.livre ? MD_LIVRE : ""}<w:tbl><w:tblPr><w:tblW w:w="${larguraTotal}" w:type="dxa"/>${bd}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join("")}</w:tblGrid>${rows.join("")}</w:tbl>${mdPara("", { depois: 60 })}`;
 }
 function mdMarcaDagua() { return `<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:pict><v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="custom"/><v:textpath on="t" fitshape="t"/><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype><v:shape id="MarcaMinuta" o:spid="_x0000_s2049" type="#_x0000_t136" style="position:absolute;margin-left:0;margin-top:0;width:460pt;height:115pt;rotation:315;z-index:-251657216;mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin" fillcolor="#c0c0c0" stroked="f"><v:fill opacity=".35"/><v:textpath style="font-family:&quot;Calibri&quot;;font-size:1pt" string="MINUTA"/></v:shape></w:pict></w:r></w:p>`; }
 function mdDocx(doc, m) {
   const LARG = 9638;            // A4 com margens de 2 cm (em twips)
-  const corpo = doc.blocos.map(b => {
+  const corpo = doc.blocos.map((b, i) => {
     if (b.k === "titulo") return mdPara(mdRun(b.t, { b: true, sz: 32, cor: MD_AZUL }), { jc: "center", antes: 200, depois: 0 }) + mdPara(mdRun(b.sub || "", { b: true, sz: 26, cor: MD_AZUL }), { jc: "center", depois: 60 }) + mdPara(mdRun(mdRevTxt(m), { sz: 18, cor: mdMinuta(m) ? "B3261E" : "555555" }), { jc: "center", depois: 200 });
     if (b.k === "faixa") return mdPara(mdRun(b.t, { b: true, cor: "FFFFFF", sz: 21 }), { shd: MD_AZUL, keep: true, antes: 220, depois: 120, ind: 0 });
     if (b.k === "h") return mdPara(mdRun(b.t, { b: true, cor: MD_AZUL, sz: b.n === 1 ? 21 : 20 }), { keep: true, antes: b.n === 1 ? 200 : 120, depois: 80, shd: b.n === 3 ? MD_AZUL_CLARO : null });
-    if (b.k === "p") return mdPara((b.bullet ? mdRun("• ") : "") + (b.label ? mdRun(b.label + " ", { b: true, cor: MD_AZUL }) : "") + mdRun(b.t, { b: b.b }), { ind: b.ind || 0, depois: b.apertado ? 20 : 80, antes: b.esp ? 240 : 0, jc: b.label || b.apertado || b.b ? null : "both" });
+    if (b.k === "p") return mdPara((b.bullet ? mdRun("• ") : "") + (b.label ? mdRun(b.label + " ", { b: true, cor: MD_AZUL }) : "") + mdRun(b.t, { b: b.b }), { ind: b.ind || 0, keep: b.b || (doc.blocos[i + 1] || {}).k === "ass" || (b.apertado && (doc.blocos[i + 1] || {}).apertado), depois: b.apertado ? 20 : 80, antes: b.esp ? 240 : 0, jc: b.label || b.apertado || b.b ? null : "both" });
     if (b.k === "nota") return mdPara(mdRun(b.t, { i: true, sz: 17, cor: "666666" }), { ind: 0 });
     if (b.k === "tab") return mdDocxTabela(b, LARG);
     if (b.k === "quebra") return mdPara("", { quebra: true });
-    if (b.k === "ass") return b.linhas.map(par => mdDocxTabela({ linhas: [par.map(t => "\n\n______________________________\n" + t)], larg: par.map(() => 100 / par.length), centro: false }, LARG).replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/, "<w:tblBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:bottom w:val=\"nil\"/><w:right w:val=\"nil\"/><w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders>")).join("");
+    if (b.k === "ass") return b.linhas.map(par => mdDocxTabela({ linhas: [par.map(t => "\n\n______________________________\n" + t)], larg: par.map(() => 100 / par.length), centro: false, livre: true }, LARG).replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/, "<w:tblBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:bottom w:val=\"nil\"/><w:right w:val=\"nil\"/><w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders>")).join("");
     return "";
   }).join("");
   const minuta = mdMinuta(m);
@@ -274,7 +273,7 @@ function mdDocx(doc, m) {
     { nome: "_rels/.rels", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
     { nome: "docProps/core.xml", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xEsc(doc.titulo)}</dc:title><dc:creator>Setor de Incorporação</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>` },
     { nome: "word/_rels/document.xml.rels", texto: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>` },
-    { nome: "word/document.xml", texto: documento },
+    { nome: "word/document.xml", texto: mdWordArrumar(documento, 20) },
     { nome: "word/styles.xml", texto: estilos },
     { nome: "word/header1.xml", texto: cab },
     { nome: "word/footer1.xml", texto: rod }

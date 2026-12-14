@@ -19,17 +19,22 @@ function renderMd() {
   const ms = db.memoriais || {}, side = document.getElementById("mdSide"), m = ms[mdSel] ? mdGarantir(ms[mdSel]) : null;
   const av = m ? mdAvisos(m) : [];
   let ambHtml = "";
-  if (m && mdAba === "amb" && !mdImport) {
+  if (m && !mdImport) {                       // V1.00.45: a lista de ambientes fica sempre na coluna da esquerda
     if (!mdAmb || !m.ambientes.some(a => a.id === mdAmb)) mdAmb = (m.ambientes[0] || {}).id || null;
     const avAmb = new Set(av.map(x => x.amb).filter(Boolean));
     ambHtml = `<div class="br-h">Ambientes · ${esc(siglaDe(mdSel) || mdSel)}</div>` + mdAgrupar(m.ambientes).map(g => `<div class="md-g">${esc(g.grupo || "Sem grupo")}</div>` +
-      g.itens.map(s => (s.sub ? `<div class="md-sg">${esc(s.sub)}</div>` : "") + s.ambs.map(a => `<div class="br-item md-amb ${a.id === mdAmb ? "on" : ""}" data-amb="${esc(a.id)}"><span class="nm">${esc(a.nome)}</span>${avAmb.has(a.id) ? `<small class="md-alerta" title="Tem aviso de conferência">⚠</small>` : ""}<small>${a.itens.length}</small></div>`).join("")).join("")).join("")
+      g.itens.map(s => (s.sub ? `<div class="md-sg">${esc(s.sub)}</div>` : "") + s.ambs.map(a => `<div class="br-item md-amb ${a.id === mdAmb && mdAba === "amb" ? "on" : ""}" data-amb="${esc(a.id)}"><span class="nm">${esc(a.nome)}</span>${avAmb.has(a.id) ? `<small class="md-alerta" title="Tem aviso de conferência">⚠</small>` : ""}<small>${a.itens.length}</small></div>`).join("")).join("")).join("")
       + `<div class="br-item novo" data-a="novoamb">＋ Novo ambiente</div>`;
   }
+  const bibOn = mdSel === "__bib";
   side.innerHTML = `<div class="br-h">📐 Memorial descritivo</div>
-    <div class="br-item ${mdSel === "__bib" ? "on" : ""}" data-k="__bib"><span class="nm">📚 Biblioteca e 🏷 marcas</span><small>todos</small></div>
-    <div class="br-h">Empreendimentos</div>
-    ${mdLista().map(p => { const x = ms[p]; return `<div class="br-item ${mdSel === p ? "on" : ""} ${x ? "" : "sem"}" data-k="${esc(p)}"><span class="dot" style="background:${colorOf(p)}"></span><span class="nm">${esc(p)}</span><small>${x ? (x.rev == null ? "minuta" : "R" + rev2(x.rev)) + " · " + (x.ambientes || []).length + " amb." : "—"}</small></div>`; }).join("")}
+    <label class="md-emp"><span>Empreendimento</span>
+      <span class="md-emp-l">${bibOn ? "" : `<span class="dot" style="background:${colorOf(mdSel)}"></span>`}<select id="mdEmpSel" title="Escolha o empreendimento">
+        ${bibOn ? `<option value="__bib" selected>— escolha —</option>` : ""}
+        ${mdLista().map(p => { const x = ms[p]; return `<option value="${esc(p)}" ${mdSel === p ? "selected" : ""}>${esc(siglaDe(p) && siglaDe(p) !== p ? siglaDe(p) + " · " + p : p)}${x ? " · " + (x.rev == null ? "minuta" : "R" + rev2(x.rev)) : " · sem memorial"}</option>`; }).join("")}
+      </select></span></label>
+    <div class="md-side-bts"><button class="btn md-bibbtn ${bibOn ? "on" : ""}" data-k="__bib" title="Acabamentos, 🏷 marcas e textos padrão (vale para todos os empreendimentos)">📚 Biblioteca</button>
+      <button class="btn" data-a="juntaremp" title="Juntar dois empreendimentos que são o mesmo (ex.: um criado pela importação do memorial)">🔗 Juntar</button></div>
     ${ambHtml}`;
   const main = document.getElementById("mdMain");
   if (mdSel === "__bib") { renderMdBib(main); return; }

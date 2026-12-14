@@ -291,6 +291,7 @@ document.getElementById("mgNovo").addEventListener("keydown", e => {
   ajDraft.novos.push({ old: "", name: e.target.value.trim(), color: PALETTE.find(c => !used.includes(c)) || PALETTE[0], del: false, n: 0, br: true, fin: true, sigla: "" });
   e.target.value = ""; drawMg();
 });
+document.getElementById("mgJuntar").onclick = () => { closeAjustes(); abrirJuntarEmp(); };
 document.getElementById("cfLarg").addEventListener("input", e => { document.getElementById("cfLargV").textContent = (+e.target.value).toFixed(1) + "×"; });
 document.querySelectorAll(".aj-nav a").forEach(a => a.onclick = () => {
   const body = document.getElementById("ajBody");
@@ -369,12 +370,14 @@ document.getElementById("ajOk").onclick = () => {
   if (view.rel && view.rel.proj && view.rel.proj !== "__sem") view.rel.proj = mapa(view.rel.proj);
 
   // regras (vão no arquivo)
+  const apelidosAntes = (db.config || {}).apelidos;       // 🔗 apelidos dos empreendimentos juntados (V1.00.45)
   db.config = { avisoPrazo: Math.max(0, +document.getElementById("cfAviso").value || 0), idadeLaranja: laranja, idadeVermelha: vermelho,
                 avisoMarco: Math.max(0, Math.min(365, +document.getElementById("cfAvisoMarco").value || 0)) };
   if (feriados.length) db.config.feriados = feriados;
   const etiq = {};
   vistos.forEach(v => { if (!v.br || !v.fin || v.sigla) etiq[v.name] = { br: v.br, fin: v.fin, ...(v.sigla ? { sigla: v.sigla } : {}) }; });
   if (Object.keys(etiq).length) db.config.etiquetas = etiq;
+  if (apelidosAntes) db.config.apelidos = apelidosAntes;
   // calendário (preferência deste computador)
   view.antes = Math.max(0, Math.min(26, +document.getElementById("cfAntes").value || 0));
   view.depois = Math.max(1, Math.min(52, +document.getElementById("cfDepois").value || 1));

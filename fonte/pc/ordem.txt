@@ -22,6 +22,7 @@ pc:js/10_financeiro.js
 pc:js/11_financeiro_excel_etapas.js
 pc:js/12_revisoes_status_atalhos_repeticao_detalhes.js
 pc:js/13_backup_etiquetas_aguardando_arrastar.js
+pc:js/13b_juntar_empreendimentos.js
 privado:md_infra_padrao.js
 pc:js/14_memorial_constantes.js
 pc:js/15_memorial_documentos_word.js

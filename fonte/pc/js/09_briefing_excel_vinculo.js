@@ -191,6 +191,7 @@ async function importarBriefingXlsx(file) {
     const meta = String((rows[0] || [])[0] || "").split("|");
     let k = meta[0] === "BRIEFING" ? meta[1] : (!brSel.startsWith("__nota") ? brSel : null);
     if (!k) { toast("Não identifiquei o empreendimento desta planilha. Abra o briefing dele e importe por lá."); return; }
+    if (!(db.briefings || {})[k] && apelidoDe(k)) k = apelidoDe(k);     // 🔗 apelido de um empreendimento juntado
     db.briefings = db.briefings || {};
     const b = db.briefings[k] ? JSON.parse(JSON.stringify(db.briefings[k])) : novoBriefing();
     brGarantirIds(b);
@@ -386,7 +387,7 @@ function vincCampos(d, k) {
   return `<label>Apólice</label><select id="vcAp">${aps.map(x => `<option value="${esc(x.apolice)}">${esc(x.tipo)} · ${esc(x.apolice)}</option>`).join("")}</select>` +
     inp("vcData", "Data do endosso", `type="date" value="${hoje}"`) + inp("vcMot", "Motivo do endosso", `placeholder="opcional"`) + inp("vcNE", "Nº do endosso", `placeholder="opcional"`);
 }
-function vincAoConcluir(a) {
+function vincAoConcluir(a, antes) {
   if (!a || !a.brVinc || !a.feita) return;
   const k = a.brVinc.k, d = vincDef(a.brVinc.v), b = (db.briefings || {})[k];
   if (!d || !b) return;
@@ -396,7 +397,7 @@ function vincAoConcluir(a) {
   document.getElementById("vcBody").innerHTML = `<h2>📒 ${esc(d.nome)}</h2>
     <div class="vc-sub"><span class="proj" style="--c:${colorOf(k)}">${esc(k)}</span> Atividade concluída. Preencha o que tiver para o briefing — tudo é opcional.</div>
     <div class="nf vc">${vincCampos(d, k)}</div>
-    <div class="row"><button class="btn" id="vcPular">Pular</button><button class="btn primary" id="vcOk">Salvar no briefing</button></div>`;
+    <div class="row"><button class="btn" id="vcCancelar" title="Desfaz a conclusão: a atividade volta a ficar em aberto. O briefing não muda.">Cancelar</button><button class="btn" id="vcPular" title="Conclui a atividade sem preencher o briefing">Pular</button><button class="btn primary" id="vcOk">Salvar no briefing</button></div>`;
   ov.hidden = false;
   const first = ov.querySelector("input, select"); if (first) first.focus();
   const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
@@ -414,6 +415,14 @@ function vincAoConcluir(a) {
     });
   };
   document.getElementById("vcOk").onclick = salvar;
+  document.getElementById("vcCancelar").onclick = () => {     // desfaz a conclusão; não mexe no briefing
+    ov.hidden = true;
+    const x = findTask(a.id) || a;
+    x.feita = false; delete x.concluidaEm;
+    if (antes) { x.data = antes.data; if (antes.foco) x.foco = antes.foco; }
+    rollover(); persist(); render();
+    toast(`↩ Conclusão cancelada. "${x.titulo}" voltou a ficar em aberto; o briefing não mudou.`);
+  };
   document.getElementById("vcPular").onclick = () => { ov.hidden = true; toast(`📒 Pulado. ${d.nome} continua "a preencher" no briefing.`); };
   ov.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); salvar(); } if (e.key === "Escape") { e.stopPropagation(); ov.hidden = true; } };
 }

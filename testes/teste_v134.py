@@ -49,7 +49,7 @@ with sync_playwright() as p:
         pg.goto(PC); pg.wait_for_timeout(600)
         pg.evaluate("d => { db = normalizeDb(d); rollover(); document.getElementById('overlay').hidden = true; view.modo = '3d'; render(); }", DB)
         print(f"--- tela {w}x{h}")   # modo 3 dias (desde a V1.00.35 o modo painel tem a sua própria coluna ⏳, testada no teste_v136)
-        if w == 1366: ok(pg.evaluate("APP_VERSAO") == "V1.00.44", "PC mostra V1.00.44")
+        if w == 1366: ok(pg.evaluate("APP_VERSAO") == "V1.00.45", "PC mostra V1.00.45")
         # sem a coluna da esquerda
         ok(not pg.locator("#side").is_visible(), "Coluna ⏳ da esquerda não aparece mais")
         cx = pg.locator("#cal").bounding_box()["x"]
