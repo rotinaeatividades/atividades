@@ -245,7 +245,9 @@ async function salvarAnexo(a, blob, nomeOriginal) {
   for (;;) { try { await dir.getFileHandle(nome); nome = `${baseNome} (${i++}).${ext}`; } catch (e) { break; } }
   const fh = await dir.getFileHandle(nome, { create: true });
   const w = await fh.createWritable(); await w.write(blob); await w.close();
-  (a.anexos = a.anexos || []).push({ id: uid(), arq: nome, nome: nomeOriginal || nome, tipo: blob.type || "", tam: blob.size, em: new Date().toISOString() });
+  const reg = { id: uid(), arq: nome, nome: nomeOriginal || nome, tipo: blob.type || "", tam: blob.size, em: new Date().toISOString() };
+  if (ext === "msg") { try { const m = lerMsgOutlook(await blob.arrayBuffer()); if (m) reg.msg = m; } catch (e) { console.warn("msg", e); } }
+  (a.anexos = a.anexos || []).push(reg);
   persist(); render();
 }
 async function urlAnexo(x, interativo) {
@@ -263,18 +265,81 @@ async function apagarArquivoAnexo(x) {
   if (!feito) setPendApagar([...new Set([...pendApagar(), x.arq])]);
   if (axUrls.has(x.arq)) { URL.revokeObjectURL(axUrls.get(x.arq)); axUrls.delete(x.arq); }
 }
+// V1.00.46: 📧 e-mail do Outlook (.msg): lê remetente, data e assunto do arquivo (formato "compound file" da Microsoft)
+function ehMsg(x) { return /\.msg$/i.test(x.arq || "") || /\.msg$/i.test(x.nome || "") || /ms-outlook/i.test(x.tipo || ""); }
+function lerMsgOutlook(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf);
+  if (buf.byteLength < 512 || v.getUint32(0, true) !== 0xE011CFD0 || v.getUint32(4, true) !== 0xE11AB1A1) return null;
+  const ss = 1 << v.getUint16(30, true), mss = 1 << v.getUint16(32, true), corte = v.getUint32(56, true) || 4096;
+  const off = n => (n + 1) * ss, FIM = 0xFFFFFFFA;
+  // tabela FAT (setores listados no cabeçalho + cadeia DIFAT)
+  const fatSet = [];
+  for (let i = 0; i < 109; i++) { const n = v.getUint32(76 + i * 4, true); if (n < FIM) fatSet.push(n); }
+  let dif = v.getUint32(68, true), guard = 0;
+  while (dif < FIM && guard++ < 1000 && off(dif) + ss <= buf.byteLength) {
+    for (let i = 0; i < ss / 4 - 1; i++) { const n = v.getUint32(off(dif) + i * 4, true); if (n < FIM) fatSet.push(n); }
+    dif = v.getUint32(off(dif) + ss - 4, true);
+  }
+  const fat = []; fatSet.forEach(n => { for (let i = 0; i < ss / 4; i++) if (off(n) + i * 4 + 4 <= buf.byteLength) fat.push(v.getUint32(off(n) + i * 4, true)); });
+  const cadeia = (ini, tab) => { const l = []; let n = ini; while (n < FIM && n < tab.length && l.length < 200000) { l.push(n); n = tab[n]; } return l; };
+  const lerGrande = (ini, tam) => { const out = new Uint8Array(tam); let p = 0; for (const n of cadeia(ini, fat)) { const c = u8.subarray(off(n), off(n) + Math.min(ss, tam - p)); out.set(c, p); p += c.length; if (p >= tam) break; } return out; };
+  // diretório
+  const dirB = lerGrande(v.getUint32(48, true), cadeia(v.getUint32(48, true), fat).length * ss), dv = new DataView(dirB.buffer);
+  const ents = [];
+  for (let o = 0; o + 128 <= dirB.length; o += 128) {
+    const nl = dv.getUint16(o + 64, true), nome = nl > 2 ? new TextDecoder("utf-16le").decode(dirB.subarray(o, o + nl - 2)) : "";
+    ents.push({ nome, tipo: dirB[o + 66], esq: dv.getUint32(o + 68, true), dir: dv.getUint32(o + 72, true), filho: dv.getUint32(o + 76, true), ini: dv.getUint32(o + 116, true), tam: dv.getUint32(o + 120, true) });
+  }
+  const raiz = ents[0]; if (!raiz) return null;
+  const miniFat = []; { const b = lerGrande(v.getUint32(60, true), v.getUint32(64, true) * ss), bv = new DataView(b.buffer); for (let i = 0; i + 4 <= b.length; i += 4) miniFat.push(bv.getUint32(i, true)); }
+  const mini = lerGrande(raiz.ini, raiz.tam);
+  const ler = e => { if (e.tam >= corte) return lerGrande(e.ini, e.tam); const out = new Uint8Array(e.tam); let p = 0; for (const n of cadeia(e.ini, miniFat)) { const c = mini.subarray(n * mss, n * mss + Math.min(mss, e.tam - p)); out.set(c, p); p += c.length; if (p >= e.tam) break; } return out; };
+  // só as entradas do primeiro nível (o e-mail; anexos e destinatários ficam em pastas próprias)
+  const topo = {}, pilha = [raiz.filho], vistos = new Set();
+  while (pilha.length) { const i = pilha.pop(); if (i >= ents.length || vistos.has(i)) continue; vistos.add(i); const e = ents[i]; topo[e.nome] = e; pilha.push(e.esq, e.dir); }
+  const txt = id => {
+    const u = topo[`__substg1.0_${id}001F`], a = topo[`__substg1.0_${id}001E`];
+    if (u) return new TextDecoder("utf-16le").decode(ler(u)).replace(/\0+$/, "").trim();
+    if (a) return new TextDecoder("windows-1252").decode(ler(a)).replace(/\0+$/, "").trim();
+    return "";
+  };
+  // data: propriedades de tamanho fixo (enviado em 0x0039; recebido em 0x0E06)
+  let data = null; const pe = topo["__properties_version1.0"];
+  if (pe) { const b = ler(pe), bv = new DataView(b.buffer); const ach = {};
+    for (let o = 32; o + 16 <= b.length; o += 16) { const tag = bv.getUint32(o, true); if ((tag & 0xFFFF) === 0x0040) ach[tag >>> 16] = bv.getUint32(o + 8, true) + bv.getUint32(o + 12, true) * 4294967296; }
+    const ft = ach[0x0039] || ach[0x0E06] || ach[0x3007];
+    if (ft) { const d = new Date(ft / 10000 - 11644473600000); if (!isNaN(d)) data = d.toISOString(); } }
+  const emails = [txt("5D01"), txt("0065"), txt("0C1F"), txt("5D02")].filter(e => /@/.test(e));
+  const r = { assunto: txt("0037"), de: txt("0C1A") || txt("0042"), email: emails[0] || "", data };
+  return r.assunto || r.de || r.email || r.data ? r : null;
+}
+function msgDataTxt(quando) { if (!quando) return ""; const d = new Date(quando); return isNaN(d) ? "" : `${fmtFull(iso(d))} ${hm(d)}`; }
+function baixarAnexo(x, u) { const l = document.createElement("a"); l.href = u; l.download = /\.msg$/i.test(x.nome || "") ? x.nome : (x.nome || x.arq).replace(/\.[^.]*$/, "") + ".msg"; document.body.appendChild(l); l.click(); l.remove(); }
 function ehImagem(x) { return /^image\//.test(x.tipo) || /\.(png|jpe?g|webp|gif)$/i.test(x.arq); }
 
+function msgCardHtml(x, i) {
+  const m = x.msg || {};
+  return `<div class="anx-t anx-mail" data-i="${i}" title="Clique para baixar o e-mail e abrir no Outlook\n${esc(x.nome)}"><span class="doc">✉️</span><span class="mi">
+    <b class="ms">${esc(m.assunto || x.nome.replace(/\.msg$/i, ""))}</b>
+    ${m.de || m.email ? `<span class="md">De: ${esc(m.de || m.email)}${m.de && m.email ? ` &lt;${esc(m.email)}&gt;` : ""}</span>` : ""}
+    ${m.data ? `<span class="mt">${esc(msgDataTxt(m.data))}</span>` : ""}<span class="mo">⬇ abrir no Outlook</span></span><button class="x" data-del="${i}" title="Excluir anexo">×</button></div>`;
+}
 function ligarAnexos(box, a) {
   const grid = box.querySelector("#axGrid"), msg = box.querySelector("#axMsg"), drop = box.querySelector("#axDrop");
   const ref = () => findTask(a.id) || a;
   const desenhar = async (interativo) => {
     const l = ref().anexos || [];
     box.querySelector("#axN").textContent = l.length ? `(${l.length})` : "";
-    grid.innerHTML = l.map((x, i) => `<div class="anx-t" data-i="${i}" title="${esc(x.nome)}">${ehImagem(x) ? `<img alt="">` :
+    grid.innerHTML = l.map((x, i) => ehMsg(x) ? msgCardHtml(x, i) : `<div class="anx-t" data-i="${i}" title="${esc(x.nome)}">${ehImagem(x) ? `<img alt="">` :
       `<span><span class="doc">${/pdf/i.test(x.tipo + x.arq) ? "📄" : "📎"}</span><span class="nm">${esc(x.nome)}</span></span>`}<button class="x" data-del="${i}" title="Excluir anexo">×</button></div>`).join("");
-    let faltam = 0, semPerm = false;
+    let faltam = 0, semPerm = false, mudou = false;
     for (const [i, x] of l.entries()) {
+      if (ehMsg(x) && !x.msg && !x.msgLido) {   // .msg anexado antes da V1.00.46: lê agora (uma vez só)
+        const u = await urlAnexo(x, interativo);
+        if (u && u !== "faltando") { try { const m = lerMsgOutlook(await (await fetch(u)).arrayBuffer()); if (m) x.msg = m; else x.msgLido = 1; mudou = true; } catch (e) { x.msgLido = 1; }
+          const c = grid.querySelector(`[data-i="${i}"]`); if (c) c.outerHTML = msgCardHtml(x, i); }
+        else if (u === null) semPerm = true;
+      }
       if (!ehImagem(x)) continue;
       const u = await urlAnexo(x, interativo);
       const img = grid.querySelector(`[data-i="${i}"] img`);
@@ -282,6 +347,7 @@ function ligarAnexos(box, a) {
       else if (u === "faltando") { faltam++; if (img) img.replaceWith(Object.assign(document.createElement("span"), { textContent: "não encontrado" })); }
       else if (img) img.src = u;
     }
+    if (mudou) persist();
     msg.innerHTML = semPerm ? `<button class="btn" id="axAuth">Mostrar os anexos (autorizar a pasta)</button>` :
       faltam ? `${faltam} arquivo(s) não encontrado(s) na pasta — podem ter sido apagados ou ainda estar sincronizando.` : "";
     const au = msg.querySelector("#axAuth"); if (au) au.onclick = () => escolherPastaAnexos().then(() => desenhar(false), () => {});
@@ -346,6 +412,7 @@ async function abrirVisualizador(a, i) {
   const x = l[i], ov = document.getElementById("lbOv"), body = document.getElementById("lbBody");
   const u = await urlAnexo(x, true);
   if (!u || u === "faltando") { alert(`O arquivo "${x.arq}" não foi encontrado na pasta de anexos.`); return; }
+  if (ehMsg(x)) { baixarAnexo(x, u); return; }      // V1.00.46: .msg é baixado e abre no Outlook (antes abria símbolos no navegador)
   if (!ehImagem(x)) { window.open(u, "_blank"); return; }
   body.innerHTML = `<img src="${u}" alt="">
     <div class="bar2">${l.length > 1 ? `<button class="btn" id="lbPrev">‹</button>` : ""}<span>${esc(x.nome)}${l.length > 1 ? ` · imagem ${i + 1} de ${l.length} desta atividade` : ""}</span>${l.length > 1 ? `<button class="btn" id="lbNext">›</button>` : ""}

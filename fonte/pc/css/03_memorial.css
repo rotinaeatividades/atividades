@@ -87,4 +87,11 @@
   .md-num { display: flex; gap: 4px; align-items: flex-start; } .md-num textarea { flex: 1; min-width: 0; }
   .md-pm { display: flex; flex-direction: column; gap: 2px; } .md-pm .btn.mini { padding: 0 6px; font-size: 9px; line-height: 13px; min-height: 0; }
   .md-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .md-nav select { margin-left: auto; max-width: 320px; background: #0e141c; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; }
+  /* V1.00.46: etiquetas [[MARCAS:…]] embaixo dos textos */
+  .md-mtags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+  .md-mtag { display: inline-block; border-radius: 12px; padding: 1px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; border: 1px solid; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .md-mtag.ok { background: rgba(46,160,67,.16); border-color: #2ea043; color: #6fdd8b; }
+  .md-mtag.sem { background: rgba(218,54,51,.16); border-color: #da3633; color: #ff8a85; }
+  .md-mtag:hover { filter: brightness(1.25); }
+  #mdOv tr.md-mfoco td { background: rgba(46,160,67,.12); }
 </style>

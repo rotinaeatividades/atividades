@@ -66,6 +66,29 @@ function renderMd() {
   const corpo = document.getElementById("mdAbaCorpo");
   ({ dados: renderMdDados, amb: renderMdAmb, sis: renderMdSis, pontos: renderMdPontos, excl: renderMdExcl, caixa: renderMdCaixa, infra: renderMdInfra }[mdAba] || renderMdAmb)(corpo, m);
   corpo.querySelectorAll("textarea").forEach(autoGrow);
+  corpo.querySelectorAll("textarea").forEach(mdTagsLigar);
+}
+// V1.00.46: [[MARCAS:Categoria]] aparece como etiqueta colorida logo abaixo do texto (verde = tem marcas; vermelho = sem marca cadastrada)
+function mdTagsHtml(txt) {
+  const nomes = [...new Set([...String(txt || "").matchAll(/\[\[MARCAS:([^\]]+)\]\]/g)].map(x => x[1].trim()))];
+  return nomes.map(n => { const c = mdMarcasCat(n), ok = !!(c && c.marcas.length);
+    return `<span class="md-mtag ${ok ? "ok" : "sem"}" data-mtag="${esc(n)}" title="Clique para ${c ? "editar" : "cadastrar"} esta categoria em 📚 Biblioteca → 🏷 Marcas">🏷 ${esc(c ? c.cat : n)}: ${ok ? esc(c.marcas.join(", ")) + " ou similar" : "sem marca cadastrada"}</span>`; }).join("");
+}
+function mdTagsLigar(ta) {
+  const box = document.createElement("div"); box.className = "md-mtags";
+  const upd = () => { const h = mdTagsHtml(ta.value); box.innerHTML = h; box.hidden = !h; };
+  upd(); ta.after(box); ta.addEventListener("input", upd);
+}
+// clique na etiqueta: abre a categoria na 📚 Biblioteca → 🏷 Marcas (cria a categoria se ainda não existe)
+function mdAbrirMarca(nome) {
+  const bib = mdBib();
+  let i = bib.marcas.findIndex(c => mdNorm(c.cat) === mdNorm(nome));
+  if (i < 0) { bib.marcas.push({ cat: nome, marcas: [] }); i = bib.marcas.length - 1; persist({ semDesfazer: true }); }
+  if (mdSel !== "__bib") mdVoltar = { k: mdSel, aba: mdAba, amb: mdAmb };
+  mdSel = "__bib"; mdBibAba = "marcas"; mdImport = null;
+  renderMd();
+  const ta = document.querySelector(`#mdMain [data-mlist="${i}"]`);
+  if (ta) { const tr = ta.closest("tr"); tr.classList.add("md-mfoco"); tr.scrollIntoView({ block: "center" }); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
 }
 const mdDocsChips = (x, chave, quais) => `<span class="md-docs">${(quais || MD_DOCS).map(([d, t]) => `<label class="md-chip" title="Aparece no documento ${t}"><input type="checkbox" data-docs="${chave}" data-d="${d}" ${mdDocsOk(x, d) ? "checked" : ""}> ${t}</label>`).join("")}</span>`;
 // --- Aba 2: ambientes e acabamentos
@@ -201,7 +224,8 @@ function renderMdBib(main) {
       ${[["exclIntro", "Exclusões – abertura"], ["exclFecho", "Exclusões – fechamento"], ["info", "Informações relevantes"], ["comIntro", "Comercial – abertura dos acabamentos"], ["cidade", "Cidade (na data do documento)"]]
         .map(([k, t]) => `<label class="md-lbl">${t}<textarea data-txp="${k}" rows="2">${esc(mdTxtPadrao(k) || "")}</textarea></label>`).join("")}`;
   }
-  main.innerHTML = `<div class="br-head"><h2>📚 Biblioteca</h2><span class="md-muted">vale para todos os empreendimentos</span><span class="spacer"></span><button class="btn" id="mdFechar">Fechar</button></div>
+  const volta = mdVoltar && (db.memoriais || {})[mdVoltar.k] ? mdVoltar : null;
+  main.innerHTML = `<div class="br-head"><h2>📚 Biblioteca</h2><span class="md-muted">vale para todos os empreendimentos</span><span class="spacer"></span>${volta ? `<button class="btn primary" data-a="mdvoltar" title="Voltar para onde você estava">↩ Voltar ao memorial ${esc(siglaDe(volta.k) || volta.k)}</button>` : ""}<button class="btn" id="mdFechar">Fechar</button></div>
     <div class="md-tabs">${[["acab", "Acabamentos"], ["marcas", "🏷 Marcas"], ["textos", "Textos padrão"]].map(([id, t]) => `<button class="md-tab ${mdBibAba === id ? "on" : ""}" data-bibaba="${id}">${t}</button>`).join("")}</div>${corpo}`;
   main.querySelectorAll("textarea").forEach(autoGrow);
 }

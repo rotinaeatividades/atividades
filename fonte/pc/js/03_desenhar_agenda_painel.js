@@ -113,7 +113,7 @@ function renderCalendar() {
     const list = byDate[key] || [];
     const cls = ["day", (d.getDay()===0||d.getDay()===6) && "weekend", hol && "holiday",
                  isPast && "past", isToday && "today", first && "first"].filter(Boolean).join(" ");
-    let body, cnt = 0, done = 0, sep = "";
+    let body, cnt = 0, done = 0, sep = "", totHoje = null;
     if (!isPast && !isToday) {
       // dias futuros: pendentes que vêm de antes + atividades do próprio dia, juntas e na mesma ordem
       const marcos = marcosDoDia(key);
@@ -148,17 +148,22 @@ function renderCalendar() {
       // ordem: a fazer → ⏳ aguardando resposta (meio caminho) → concluídas
       const fazer = abertas.filter(a => !a.aguardando), esperando = mp ? [] : abertas.filter(a => a.aguardando);
       if (mp) { cnt = fazer.length + feitas.length; done = feitas.length; }
+      // V1.00.46: totalizador verde = tarefas do dia + ⏳ aguardando (sem contar duas vezes)
+      const contadas = new Set((mp ? [...fazer, ...feitas] : tasks).map(a => a.id));
+      const espTodas = db.atividades.filter(a => a.tipo !== "marco" && a.aguardando && !a.feita && visible(a) && !contadas.has(a.id));
+      totHoje = { dia: cnt, esp: espTodas.length };
       body = `<ul class="items">${chegando}${listaHoje(fazer)}` +
         (feitas.length || esperando.length ? `<li class="add-row" title="Clique para escrever uma nova atividade">＋ nova atividade</li>` : "") +
         (esperando.length ? `<li class="wait-sep">⏳ Aguardando resposta (${esperando.length})</li>${listaHoje(esperando)}` : "") +
         (feitas.length ? `<li class="done-sep">✓ Concluídas (${feitas.length})</li>${feitas.map(a => itemHtml(a, true)).join("")}` : "") + `</ul>`;
     }
     const badge = cnt ? `<span class="badge ${done === cnt ? "all-done" : ""}">${done}/${cnt}</span>` : "";
+    const tot = totHoje && totHoje.dia + totHoje.esp ? `<span class="badge tot-hoje" title="${totHoje.dia} ${totHoje.dia === 1 ? "tarefa" : "tarefas"} do dia + ${totHoje.esp} ⏳ aguardando resposta">${totHoje.dia + totHoje.esp}</span>` : "";
     html += `<div class="${cls}" data-date="${key}">
       ${mp ? painelCab(d, cnt, done) : `<div class="dh" title="${esc(label)}">${(m3 ? i === 1 : isToday) ? `<span class="wbtn" data-w="-1" title="Diminuir a largura deste dia">−</span>` : ""}${esc(label)}${(m3 ? i === 1 : isToday) ? `<span class="wbtn" data-w="1" title="Aumentar a largura deste dia">+</span>` : ""}</div>`}
       ${body}
       <div class="filler"></div>
-      <div class="foot">${badge}</div>
+      <div class="foot">${badge}${tot}</div>
     </div>`;
   }
   cal.innerHTML = html;

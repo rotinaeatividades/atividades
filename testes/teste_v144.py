@@ -12,7 +12,7 @@ ANTIGO = os.environ.get("PC_ANTIGO", "")
 PRIV = os.environ.get("PRIVADO", "/mnt/project-files/fonte-privada")
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
 OUT = os.environ.get('OUT', '/tmp/agenda-testes'); os.makedirs(OUT, exist_ok=True)
-VERSAO = "V1.00.45"
+VERSAO = "V1.00.46"
 falhas = []
 def ok(c, m):
     print(("  OK  " if c else "  FALHOU  ") + m)

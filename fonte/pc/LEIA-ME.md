@@ -22,7 +22,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/03_desenhar_agenda_painel.js` | Desenhar a agenda (`render`), 3 dias/semana e o painel principal (⏳ · dia · 💰📅⚑) |
 | `js/04_interacoes_relatorios.js` | Cliques na agenda, concluir, editar, relatórios, utilidades |
 | `js/05_avisos_marcos_ajustes_menu.js` | 🔔 avisos, ⚑ marcos (datas e avisos), 📋 resumo da semana, 📂 página do empreendimento, ⚙ Ajustes, ☰ menu |
-| `js/06_atividade_anexos_historico_busca.js` | + Nova atividade, 📎 anexos, 🕓 histórico, 🔎 busca rápida |
+| `js/06_atividade_anexos_historico_busca.js` | + Nova atividade, 📎 anexos (V1.00.46: 📧 .msg do Outlook com `lerMsgOutlook`, cartão `msgCardHtml`, baixar), 🕓 histórico, 🔎 busca rápida |
 | `js/07_briefing_premio_pdf.js` | 📒 briefing (modelo, tela, edição), 🏆 prêmio, PDF do briefing, bloco de notas |
 | `js/08_socios_parte1.js` / `js/08_socios_parte2.js` | 👥 qualificação e cadastro de sócios, janela Escolher sócios (o privado `blue_logo.js` fica entre as duas partes) |
 | `js/09_briefing_excel_vinculo.js` | 📤📥 briefing no Excel, 🔗 vínculo atividade → briefing |
@@ -34,7 +34,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/14_memorial_constantes.js` | 📐 memorial: constantes, modelos e dados iniciais |
 | `js/15_memorial_documentos_word.js` | 📐 montar os documentos (construtora, Caixa, comercial) e gerar Word/PDF |
 | `js/16_memorial_importar_word.js` | 📐 importar do Word (.docx) e 🔀 textos parecidos |
-| `js/17_memorial_tela.js` | 📐 tela do memorial (abas 1 a 7, 📚 biblioteca, conferência) |
+| `js/17_memorial_tela.js` | 📐 tela do memorial (abas 1 a 7, 📚 biblioteca, conferência); V1.00.46: etiquetas 🏷 `[[MARCAS:…]]` (`mdTagsLigar`, `mdAbrirMarca`) |
 | `js/18_memorial_cliques.js` | 📐 cliques e edições do memorial |
 | `js/19_memorial_word_moldes.js` | 📐 Word a partir dos moldes originais (V1.00.43) e `mdWordArrumar` (V1.00.45: paginação, tabelas centralizadas, colunas sem palavra quebrada, para os 4 Word) |
 | `99_fim.html` | `</body></html>` |

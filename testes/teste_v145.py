@@ -54,7 +54,7 @@ with sync_playwright() as p:
       db.briefings = { "NP3": novoBriefing({ ident: { "Nome comercial": "Novo Prado 3", "Incorporadora (SPE)": "NP3 Incorporadora SPE Ltda" } }),
                        "ALFA": novoBriefing({ ident: { "Nome comercial": "Residencial Alfa" } }) };
       document.getElementById('overlay').hidden = true; render(); }""", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.45", "PC mostra V1.00.45")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.46", "PC mostra V1.00.46")
 
     # ------------------------------------------------------------------ 4) Cancelar no vínculo com o briefing
     print("--- 📒 Cancelar na janela do briefing")
