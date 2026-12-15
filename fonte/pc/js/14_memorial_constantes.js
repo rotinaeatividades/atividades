@@ -36,7 +36,7 @@ const MD_AUTO_TXT = { revestimentos: "Tabela de revestimentos (piso, parede, tet
   marcas: "Tabela de marcas: montada sozinha a partir do cadastro 🏷 de marcas.", pontos: "Pontos elétricos: montados sozinhos a partir da aba 4. Pontos.",
   complementos: "Complementos: montados sozinhos a partir dos itens dos ambientes (mobiliário, louças, equipamentos…)." };
 
-let mdSel = null, mdAba = "amb", mdAmb = null, mdImport = null, mdBibAba = "acab", mdBibFiltro = "", mdBibBusca = "", mdItem = null;
+let mdSel = null, mdAba = "amb", mdAmb = null, mdImport = null, mdBibAba = "acab", mdBibFiltro = "", mdBibBusca = "", mdItem = null, mdVoltar = null;
 
 function mdBib() {
   db.memBiblioteca = db.memBiblioteca || {};

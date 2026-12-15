@@ -80,10 +80,11 @@ function mdLigarEventos() {
   fileIn.addEventListener("change", () => { const f = fileIn.files[0]; fileIn.value = ""; if (f) mdImportarArquivo(f, mdSel); });
   ov.addEventListener("mousedown", e => { if (e.target === ov) fecharMemorial(); });
   ov.addEventListener("click", e => {
-    const t = e.target.closest("[data-k],[data-amb],[data-a],[data-aba],[data-g],[data-bibaba],#mdFechar,.md-it");
+    const t = e.target.closest("[data-mtag],[data-k],[data-amb],[data-a],[data-aba],[data-g],[data-bibaba],#mdFechar,.md-it");
     if (!t) { const menu = document.getElementById("mdMenu"); if (menu && !e.target.closest(".md-menu-w")) menu.hidden = true; return; }
     if (t.id === "mdFechar") return fecharMemorial();
-    if (t.dataset.k) { mdSel = t.dataset.k; mdImport = null; mdAmb = null; return renderMd(); }
+    if (t.dataset.mtag) return mdAbrirMarca(t.dataset.mtag);
+    if (t.dataset.k) { mdSel = t.dataset.k; mdImport = null; mdAmb = null; mdVoltar = null; return renderMd(); }
     if (t.dataset.aba) { mdAba = t.dataset.aba; return renderMd(); }
     if (t.dataset.bibaba) { mdBibAba = t.dataset.bibaba; return renderMd(); }
     if (t.dataset.g) { document.getElementById("mdMenu").hidden = true; return mdGerar(mdSel, t.dataset.g); }
@@ -168,6 +169,7 @@ function mdLigarEventos() {
         if (!u.amb && !confirm(`Apagar ${c} da biblioteca?`)) return;
         Object.values(db.memoriais || {}).forEach(mm => (mm.ambientes || []).forEach(am => am.itens.forEach(it => { if (it.lib === c) { it.texto = bib.acab[c].texto; it.curto = bib.acab[c].curto || ""; delete it.lib; } })));
         delete bib.acab[c]; persist({ semDesfazer: true }); return renderMd(); }
+      case "mdvoltar": if (mdVoltar) { mdSel = mdVoltar.k; mdAba = mdVoltar.aba; mdAmb = mdVoltar.amb; mdVoltar = null; mdImport = null; } return renderMd();
       case "madd": bib.marcas.push({ cat: "Nova categoria", marcas: [] }); persist({ semDesfazer: true }); return renderMd();
       case "mdel": if (!confirm(`Apagar a categoria "${bib.marcas[i].cat}"?`)) return; bib.marcas.splice(i, 1); persist({ semDesfazer: true }); return renderMd();
       case "mup": case "mdown": if (mdMover(bib.marcas, i, a === "mup" ? -1 : 1)) { persist({ semDesfazer: true }); renderMd(); } return;
@@ -178,7 +180,7 @@ function mdLigarEventos() {
     const el = e.target, ds = el.dataset, bib = mdBib();
     if (el.id === "mdBibFiltro") { mdBibFiltro = el.value; return renderMd(); }
     if (el.id === "mdIrAmb") { mdAmb = el.value; return renderMd(); }
-    if (el.id === "mdEmpSel") { mdSel = el.value; mdImport = null; mdAmb = null; return renderMd(); }
+    if (el.id === "mdEmpSel") { mdSel = el.value; mdImport = null; mdAmb = null; mdVoltar = null; return renderMd(); }
     if (ds.juntar != null) { mdImport.marcarJuntar[ds.juntar] = el.checked; return; }
     if (ds.bib) {
       const a = bib.acab[ds.bib], u = mdUso(ds.bib);
