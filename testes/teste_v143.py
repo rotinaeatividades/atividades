@@ -39,7 +39,7 @@ with sync_playwright() as p:
         "Construtora": "Construtora Fictícia Ltda", "Endereço do terreno": "Rua das Flores, 100 – Curitiba/PR", "CEP": "80000-000" } }) };
       db.briefings["Residencial Alfa"].logo = "data:image/png;base64," + logo;
       document.getElementById('overlay').hidden = true; render(); }""", [DB, base64.b64encode(LOGO).decode()])
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.46", "PC mostra V1.00.46")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.47", "PC mostra V1.00.47")
 
     print("--- briefing achado mesmo com nome diferente (etiqueta ALFA x briefing Residencial Alfa)")
     ok(pg.evaluate("mdAcharBriefing('ALFA') === db.briefings['Residencial Alfa']"), "ALFA → briefing Residencial Alfa")

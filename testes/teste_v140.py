@@ -37,7 +37,7 @@ with sync_playwright() as p:
       db.briefings = { "Residencial Alfa": novoBriefing({ socios: [emp, anaA, carlos] }), "Residencial Beta": novoBriefing({ socios: [emp, anaB, marina] }) };
       db.briefings["Residencial Alfa"].upd = "2026-12-10T10:00:00Z"; db.briefings["Residencial Beta"].upd = "2026-12-01T10:00:00Z";
       persist = () => {}; document.getElementById('overlay').hidden = true; render(); }""", [DB, EMP, ANA_A, ANA_B, CARLOS, MARINA])
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.46", "PC mostra V1.00.46")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.47", "PC mostra V1.00.47")
 
     print("--- 1ª vez: cadastro montado a partir dos briefings")
     ok(pg.evaluate("socSincronizar()") is True, "Cadastro criado")
@@ -171,10 +171,10 @@ with sync_playwright() as p:
     cel.on("pageerror", lambda e: ecel.append(str(e)))
     cel.set_viewport_size({"width": 390, "height": 800})
     cel.goto(CEL); cel.wait_for_timeout(600)
-    ok(cel.evaluate("APP_VERSAO") == "V1.00.26", "Celular mostra V1.00.26")
+    ok(cel.evaluate("APP_VERSAO") == "V1.00.27", "Celular mostra V1.00.27")
     ok(cel.evaluate(M) == "a,b,c,d|local|remoto", "Celular: mesmo merge do cadastro (não perde sócio novo do PC)")
     sw = open(os.path.join(os.path.dirname(CEL[7:]), "sw.js"), encoding="utf-8").read() if os.path.exists(os.path.join(os.path.dirname(CEL[7:]), "sw.js")) else ""
-    ok(not sw or "agenda-app-V1.00.26" in sw, "sw.js com o cache V1.00.26")
+    ok(not sw or "agenda-app-V1.00.27" in sw, "sw.js com o cache V1.00.27")
     html = open(CEL[7:], encoding="utf-8").read()
     ok(all(x not in html for x in ["BR_SEMENTES", "52.933", "_LOGO"]), "Celular sem dados de exemplo nem logo")
     ok(not ecel, f"Celular sem erros {ecel[:3]}")
