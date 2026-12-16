@@ -251,7 +251,7 @@
    As regras (passar pendentes para o dia seguinte, repetições, espera, etc.)
    são as MESMAS do arquivo do computador: o bloco abaixo é copiado de lá.
    ========================================================================= */
-const APP_VERSAO = "V1.00.26";          // versão do aplicativo do celular (aparece no menu e no rodapé)
+const APP_VERSAO = "V1.00.27";          // versão do aplicativo do celular (aparece no menu e no rodapé)
 let db = { versao: 1, atividades: [] };
 let view = { dia: null, aba: "dia", filtro: "" };
 function visible(a) { return !view.filtro || a.projeto === view.filtro; }
@@ -603,7 +603,7 @@ function prazoRapidoHtml(cls) {
   return `<div class="quick">
     <button type="button" class="${cls}" data-bd="1" title="Cada clique soma 1 dia útil">+1 dia útil</button>
     <button type="button" class="${cls}" data-bd="5" title="Soma 5 dias úteis">+5</button>
-    <button type="button" class="${cls}" data-bd="10" title="Soma 10 dias úteis">+10</button>
+    <button type="button" class="${cls}" data-bd="h" title="Coloca a espera para hoje">Hoje</button>
     <button type="button" class="${cls}" data-bd="0" title="Volta a contar do zero (hoje)">Zerar</button></div>
     <div class="pr-info"></div>`;
 }
@@ -634,7 +634,7 @@ function ligarPrazoRapido(box, input, hojeIso) {
   };
   box.querySelectorAll("[data-bd]").forEach(b => b.onclick = e => {
     e.preventDefault();
-    const k = +b.dataset.bd;
+    const k = b.dataset.bd === "h" ? 0 : +b.dataset.bd;   // V1.00.47: "Hoje" (antes "+10") põe a espera para hoje
     n = k === 0 ? 0 : (n === null ? 0 : n) + k;
     input.value = addBusinessDays(hojeIso, n);
     mostrar();

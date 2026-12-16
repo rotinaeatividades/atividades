@@ -244,7 +244,7 @@ function prazoRapidoHtml(cls) {
   return `<div class="quick">
     <button type="button" class="${cls}" data-bd="1" title="Cada clique soma 1 dia útil">+1 dia útil</button>
     <button type="button" class="${cls}" data-bd="5" title="Soma 5 dias úteis">+5</button>
-    <button type="button" class="${cls}" data-bd="10" title="Soma 10 dias úteis">+10</button>
+    <button type="button" class="${cls}" data-bd="h" title="Coloca a espera para hoje">Hoje</button>
     <button type="button" class="${cls}" data-bd="0" title="Volta a contar do zero (hoje)">Zerar</button></div>
     <div class="pr-info"></div>`;
 }
@@ -275,7 +275,7 @@ function ligarPrazoRapido(box, input, hojeIso) {
   };
   box.querySelectorAll("[data-bd]").forEach(b => b.onclick = e => {
     e.preventDefault();
-    const k = +b.dataset.bd;
+    const k = b.dataset.bd === "h" ? 0 : +b.dataset.bd;   // V1.00.47: "Hoje" (antes "+10") põe a espera para hoje
     n = k === 0 ? 0 : (n === null ? 0 : n) + k;
     input.value = addBusinessDays(hojeIso, n);
     mostrar();

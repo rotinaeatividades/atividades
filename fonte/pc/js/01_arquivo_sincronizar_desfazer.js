@@ -2,7 +2,7 @@
 /* =====================================================================
    1. ARQUIVO JSON (File System Access API — Chrome / Edge)
    ===================================================================== */
-const APP_VERSAO = "V1.00.46";     // versão do aplicativo do computador
+const APP_VERSAO = "V1.00.47";     // versão do aplicativo do computador
 const FILE_NAME = "atividades.json";
 const CACHE_KEY = "agenda-atividades-v1";
 const VIEW_KEY = "agenda-atividades-view";

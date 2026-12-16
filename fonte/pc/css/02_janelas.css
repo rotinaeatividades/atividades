@@ -143,6 +143,8 @@
   .item .acts { position: absolute; right: 2px; bottom: calc(100% - 4px); display: none; gap: 1px; align-items: center;
     background: #1e2a39; border: 1px solid var(--line); border-radius: 6px; padding: 1px 3px; box-shadow: 0 2px 8px rgba(0,0,0,.45); z-index: 2; }
   .item:hover .acts { display: flex; }
+  /* V1.00.47: na 1ª linha das colunas do painel (⏳ Aguardando…) a caixa corta o que fica acima: a barra fica dentro da linha, à direita */
+  .pcol .pbox .items > .item:first-child .acts { bottom: auto; top: 2px; }
   .item.hist .acts, .item.preview .acts { display: none !important; }
   .item.editing .acts, .item.editing .acts:hover { display: none !important; }
   .item.ghost.editing { opacity: 1; }
