@@ -108,6 +108,7 @@ async function juntarEmp(p, d, o = {}) {
     at: db.atividades.filter(a => a.projeto === d || (a.brVinc && a.brVinc.k === d) || String(a.brMarco || "").startsWith(d + "|")).map(J),
     rec: (db.recorrencias || []).filter(r => r.projeto === d).map(r => r.id),
     ct: Object.keys(db.contratos || {}).filter(k => db.contratos[k].projeto === d), av: Object.keys(db.avulsos || {}).filter(k => db.avulsos[k].projeto === d),
+    kpi: J(Object.fromEntries(Object.entries((db.kpi || {}).emp || {}).filter(([, e]) => e.proj === p || e.proj === d))), kpv: db.atividades.filter(a => a.kpiVinc).map(a => [a.id, a.kpiVinc.e]),
     cores: { p: (db.cores || {})[p], d: (db.cores || {})[d] }, et: { p: J(et[p]), d: J(et[d]) }, apelidos: J(db.config.apelidos) };
   // 📒 briefing e 📐 memorial
   ["briefings", "memoriais"].forEach(onde => {
@@ -131,6 +132,7 @@ async function juntarEmp(p, d, o = {}) {
   (db.recorrencias || []).forEach(r => { if (r.projeto === d) r.projeto = p; });
   Object.values(db.contratos || {}).forEach(c => { if (c.projeto === d) { c.projeto = p; c.upd = new Date().toISOString(); } });
   Object.values(db.avulsos || {}).forEach(a => { if (a.projeto === d) a.projeto = p; });
+  kpiJuntar(p, d);
   // cor, sigla e opções da etiqueta
   if (db.cores) { if (!db.cores[p] && db.cores[d]) db.cores[p] = db.cores[d]; delete db.cores[d]; }
   if (et[d]) {
@@ -175,6 +177,7 @@ async function juDesfazer(u, semPergunta) {
   const rec = new Set(u.rec); (db.recorrencias || []).forEach(r => { if (rec.has(r.id)) r.projeto = d; });
   u.ct.forEach(k => { if ((db.contratos || {})[k]) db.contratos[k].projeto = d; });
   u.av.forEach(k => { if ((db.avulsos || {})[k]) db.avulsos[k].projeto = d; });
+  if (u.kpi && Object.keys(u.kpi).length) { Object.assign(kpDb().emp, u.kpi); (u.kpv || []).forEach(([i, e]) => { const a = findTask(i); if (a && a.kpiVinc) a.kpiVinc.e = e; }); }
   db.cores = db.cores || {};
   if (u.cores.d) db.cores[d] = u.cores.d;
   if (u.cores.p) db.cores[p] = u.cores.p; else delete db.cores[p];

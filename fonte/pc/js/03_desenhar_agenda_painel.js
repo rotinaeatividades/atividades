@@ -224,14 +224,14 @@ function itemHtml(a, showProject, opts = {}) {
   if (a.tipo === "marco") {
     return `<li class="item marco" data-id="${a.id}" draggable="true">
       <span class="flag">⚑</span>
-      <span class="t"><span class="l1">${tag}<span class="tt" title="${esc(fullText(a))}">${esc(a.titulo)}</span>${checkHtml(a)}${anexoHtml(a)}${vincHtml(a)}${finHtml(a)}${indHtml(a)}</span></span>
+      <span class="t"><span class="l1">${tag}<span class="tt" title="${esc(fullText(a))}">${esc(a.titulo)}</span>${checkHtml(a)}${anexoHtml(a)}${vincHtml(a)}${kpiHtml(a)}${finHtml(a)}${indHtml(a)}</span></span>
       <span class="acts"><button class="editbtn" title="Editar atividade (nome, data, empreendimento, marco…)">✏️</button>${detBtn(a, "Checklist e observações")}<button class="tagbtn" title="Escolher o empreendimento">🏷️</button><button class="del" title="Excluir">×</button></span></li>`;
   }
   const w = a.aguardando;
   const carried = a.dataOriginal && a.dataOriginal !== a.data && !a.feita && !w ? carryHtml(a) : "";
   return `<li class="item ${a.feita ? "done" : ""} ${w ? "waiting" : ""} ${a.foco ? "foco" : ""}" data-id="${a.id}" draggable="${!a.feita}">
     <button class="check" title="${a.feita ? "Desmarcar" : (w ? "Resposta recebida — marcar como feita" : "Marcar como feita")}"></button>
-    <span class="t"><span class="l1">${tag}${isRec(a) ? `<span class="ricon" title="Atividade que se repete">🔁</span>` : ""}${w ? `<span class="wicon">⏳</span>` : ""}<span class="tt" title="${esc(fullText(a))}">${esc(a.titulo)}</span>${carried}${prazoHtml(a)}${checkHtml(a)}${anexoHtml(a)}${vincHtml(a)}${finHtml(a)}${indHtml(a)}</span>${w ? waitLine(a, opts) : ""}${a.pedido ? pedidoLine(a) : ""}</span>
+    <span class="t"><span class="l1">${tag}${isRec(a) ? `<span class="ricon" title="Atividade que se repete">🔁</span>` : ""}${w ? `<span class="wicon">⏳</span>` : ""}<span class="tt" title="${esc(fullText(a))}">${esc(a.titulo)}</span>${carried}${prazoHtml(a)}${checkHtml(a)}${anexoHtml(a)}${vincHtml(a)}${kpiHtml(a)}${finHtml(a)}${indHtml(a)}</span>${w ? waitLine(a, opts) : ""}${a.pedido ? pedidoLine(a) : ""}</span>
     <span class="acts">${starBtn(a)}<button class="editbtn" title="Editar atividade (nome, data, empreendimento, marco…)">✏️</button>${detBtn(a, "Prazo, checklist, observações e repetição")}<button class="tagbtn" title="Escolher o empreendimento">🏷️</button>${a.feita ? "" : `<button class="wait" title="${w ? "Alterar quem / prazo da resposta" : "Fiz o pedido: aguardar resposta"}">⏳</button>`}<button class="del" title="Excluir">×</button></span>
   </li>`;
 }

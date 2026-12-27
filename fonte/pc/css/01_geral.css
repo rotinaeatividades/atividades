@@ -41,6 +41,12 @@
   .topbar { gap: 7px; }
   .topbar .btn { padding: 5px 8px; }
   #statusText { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .topbar > * { flex-shrink: 0; } .topbar .spacer { flex: 1 1 0; }
+  .topbar.c1 .range { display: none; }
+  .topbar.c2 .filtro { width: 120px; }
+  .topbar.c3 .lbl { display: none; }
+  .topbar.c4 h1 { display: none; }
+  .topbar.c5 #statusText, .topbar.c5 .nav-d { display: none; }
   @media (max-width: 1500px) { .topbar .range { display: none; } }
   @media (max-width: 1250px) { .topbar h1 { display: none; } }
   @media (max-width: 1400px) { #undoBtn { font-size: 0; } #undoBtn::before { content: "↶"; font-size: 14px; } }

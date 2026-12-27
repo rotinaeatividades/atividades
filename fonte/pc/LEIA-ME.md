@@ -15,6 +15,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `00_inicio.html` | `<!DOCTYPE>`, `<head>`, título (o ícone vem do privado `favicon.html`) |
 | `css/01_geral.css` | Estilos gerais: barra do topo, painel principal, calendário, aguardando, filtros, abas, relatórios, foco, avisos, janelas grandes |
 | `css/02_janelas.css` | Estilos do 📒 briefing, 🏆 prêmio, anexos, janela 📝, 👥 sócios, 🔁 Financeiro no Excel, marcos, telas sobrepostas |
+| `css/02b_kpi.css` | Estilos da tela do 📊 KPI (o CSS dos slides fica em `KP_CSS`, no `js/20_kpi.js`). Fica antes do 03, que fecha o `</style>` |
 | `css/03_memorial.css` | Estilos do 📐 memorial |
 | `01_tela.html` | O HTML do corpo: barra do topo, janelas fixas (overlay, ajustes, briefing, financeiro, memorial…) |
 | `js/01_arquivo_sincronizar_desfazer.js` | **`APP_VERSAO`**, abrir/gravar o atividades.json, cópia de emergência (IndexedDB), merge com o celular (`mergeDb`, `mergeBriefing`), desfazer (Ctrl+Z) |
@@ -31,6 +32,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/12_revisoes_status_atalhos_repeticao_detalhes.js` | 🔁 revisões do briefing, 📋 relatório de status, painel de marcos, ⌨️ atalhos, repetições, janela 📝 detalhes |
 | `js/13_backup_etiquetas_aguardando_arrastar.js` | 🛡 backup e cópia do app, etiquetas/empreendimentos, ⏳ aguardando, arrastar e soltar, `startup()` |
 | `js/13b_juntar_empreendimentos.js` | 🔗 juntar empreendimentos duplicados (V1.00.45), apelidos (`db.config.apelidos`, `apelidoDe`), ↩ desfazer a última junção (IndexedDB `juDesfazer`) |
+| `js/20_kpi.js` | 📊 KPI (V1.00.48): `db.kpi`, tempos das etapas (`kpTempo`), ligação com a atividade (`a.kpiVinc`, `kpiSincronizar` chamado no `persist`), tela, importar do Excel (conferência, ↩ desfazer no IndexedDB `kpDesfazer`), slides, tela cheia e PDF |
 | `js/14_memorial_constantes.js` | 📐 memorial: constantes, modelos e dados iniciais |
 | `js/15_memorial_documentos_word.js` | 📐 montar os documentos (construtora, Caixa, comercial) e gerar Word/PDF |
 | `js/16_memorial_importar_word.js` | 📐 importar do Word (.docx) e 🔀 textos parecidos |

@@ -363,6 +363,7 @@ document.getElementById("ajOk").onclick = () => {
   const trocar = x => { if (!x.projeto) return; if (apaga.has(x.projeto)) delete x.projeto; else if (finalDe[x.projeto]) x.projeto = finalDe[x.projeto]; };
   db.atividades.forEach(trocar);
   (db.recorrencias || []).forEach(trocar);
+  kpiRenomear(finalDe, apaga);
   db.cores = {};
   vistos.forEach(v => { db.cores[v.name] = v.color; });
   const mapa = x => apaga.has(x) ? "" : (finalDe[x] || x);
@@ -391,6 +392,17 @@ document.getElementById("ajOk").onclick = () => {
   toast("Ajustes aplicados.");
 };
 document.getElementById("ajBtn").onclick = () => openAjustes();
+/* ---------- Barra do topo: esconde o que é menos importante até tudo caber (V1.00.48) ---------- */
+let topoRaf = 0;
+function ajustarTopo() {
+  const t = document.querySelector(".topbar");
+  for (let i = 1; i <= 5; i++) t.classList.remove("c" + i);
+  for (let i = 1; i <= 5 && t.scrollWidth > t.clientWidth; i++) t.classList.add("c" + i);
+}
+function pedirTopo() { cancelAnimationFrame(topoRaf); topoRaf = requestAnimationFrame(ajustarTopo); }
+window.addEventListener("resize", pedirTopo);
+new MutationObserver(pedirTopo).observe(document.querySelector(".topbar"), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+new MutationObserver(pedirTopo).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 /* ---------- ☰ menu da barra do topo ---------- */
 const menuDd = document.getElementById("menuDd");
 function fecharMenu() { menuDd.hidden = true; }

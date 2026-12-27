@@ -244,8 +244,7 @@ function prazoRapidoHtml(cls) {
   return `<div class="quick">
     <button type="button" class="${cls}" data-bd="1" title="Cada clique soma 1 dia útil">+1 dia útil</button>
     <button type="button" class="${cls}" data-bd="5" title="Soma 5 dias úteis">+5</button>
-    <button type="button" class="${cls}" data-bd="h" title="Coloca a espera para hoje">Hoje</button>
-    <button type="button" class="${cls}" data-bd="0" title="Volta a contar do zero (hoje)">Zerar</button></div>
+    <button type="button" class="${cls}" data-bd="h" title="Coloca a espera para hoje e volta a contar do zero">Hoje</button></div>
     <div class="pr-info"></div>`;
 }
 function contarDiasUteis(deIso, ateIso) {
