@@ -2,7 +2,7 @@
 /* =====================================================================
    1. ARQUIVO JSON (File System Access API — Chrome / Edge)
    ===================================================================== */
-const APP_VERSAO = "V1.00.47";     // versão do aplicativo do computador
+const APP_VERSAO = "V1.00.48";     // versão do aplicativo do computador
 const FILE_NAME = "atividades.json";
 const CACHE_KEY = "agenda-atividades-v1";
 const VIEW_KEY = "agenda-atividades-view";
@@ -119,6 +119,11 @@ function mergeDb(base, local, remoto) {
   if (m.memoriais && !Object.keys(m.memoriais).length) delete m.memoriais;
   if (local.memBiblioteca || remoto.memBiblioteca) m.memBiblioteca = J(local.memBiblioteca) !== J(base.memBiblioteca) ? local.memBiblioteca : remoto.memBiblioteca;   // 📚 biblioteca do memorial (todos os empreendimentos)
   if (!m.memBiblioteca) delete m.memBiblioteca;
+  if (local.kpi || remoto.kpi) {      // 📊 KPI (V1.00.48): empreendimento a empreendimento, cidade a cidade
+    const kb = base.kpi || {}, kl = local.kpi || {}, kr = remoto.kpi || {};
+    m.kpi = { ...kr, emp: porChave(kb.emp, kl.emp, kr.emp), metas: porChave(kb.metas, kl.metas, kr.metas) };
+    const cd = J(kl.cefDias) !== J(kb.cefDias) ? kl.cefDias : kr.cefDias; if (cd) m.kpi.cefDias = cd; else delete m.kpi.cefDias;
+  }
   m.avulsos = porChave(base.avulsos, local.avulsos, remoto.avulsos);
   if (!Object.keys(m.avulsos).length) delete m.avulsos;
   m.brNotasPdf = J(local.brNotasPdf) !== J(base.brNotasPdf) ? local.brNotasPdf : remoto.brNotasPdf;
@@ -194,6 +199,7 @@ function undo() {
 }
 
 function persist(opts = {}) {
+  kpiSincronizar();                               // 📊 datas do KPI ligadas a atividades
   const core = coreOf();
   if (!opts.semDesfazer && lastCore !== null && lastCore !== core) {
     undoStack.push(lastCore);
@@ -245,6 +251,7 @@ async function connect(handle, { createNew = false } = {}) {
   let mudou = rollover() | semearBriefings() | brPadronizar() | brAtualizarModelo() | socSincronizar();
   Object.keys(db.briefings || {}).forEach(k => { if (brSincronizarMarcos(k, db.briefings[k])) mudou = true; });
   if (finSincronizarEntregas()) mudou = true;
+  if (kpiSincronizar()) mudou = true;
   resetUndo();
   if (mudou || precisaGravar) persist({ semDesfazer: true });
   else setStatus("ok", `Conectado a ${fileHandle.name}`);
@@ -292,6 +299,7 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!document.getElementById("lbOv").hidden) { document.getElementById("lbOv").hidden = true; return; }
   if (!document.getElementById("mdItOv").hidden) { mdFecharItem(); return; }
+  if (!document.getElementById("kpOv").hidden) { if (kpPlano) { kpPlano = null; renderKpi(); } else fecharKpi(); return; }
   if (!document.getElementById("mdOv").hidden && document.getElementById("novaOv").hidden) { fecharMemorial(); return; }
   if (!document.getElementById("socOv").hidden) { socFechar(); return; }
   if (!document.getElementById("brOv").hidden && document.getElementById("novaOv").hidden && document.getElementById("ppOv").hidden) { fecharBriefing(); return; }
@@ -334,7 +342,7 @@ async function checkExternalChange() {
     const f = await fileHandle.getFile();
     let mudou = false;
     if (f.lastModified !== fileLastModified) { const data = await readFile(); if (data) { db = data; resetUndo(); mudou = true; } }
-    if (rollover()) { persist({ semDesfazer: true }); mudou = true; }
+    if (rollover() | kpiSincronizar()) { persist({ semDesfazer: true }); mudou = true; }
     if (mudou || diaDesenhado !== iso(today0())) render();
   } catch (e) { setStatus("err", "Arquivo inacessível — clique em Arquivo…"); }
 }

@@ -8,6 +8,7 @@
     <button class="btn" id="buscaBtn" title="Buscar qualquer atividade e ver quando foi concluída (Ctrl+F)">🔎<span class="lbl"> Buscar</span></button>
     <button class="btn" id="brBtn" title="Briefing técnico dos empreendimentos e bloco de notas">📒<span class="lbl"> Briefing</span></button>
     <button class="btn" id="mdBtn" title="Memorial descritivo: construtora, Caixa, infraestrutura e comercial">📐<span class="lbl"> Memorial</span></button>
+    <button class="btn" id="kpBtn" title="KPI: tempo de cada etapa por empreendimento, apresentação e PDF">📊<span class="lbl"> KPI</span></button>
     <button class="btn only-agenda" id="marcosBtn" title="Próximos marcos (datas importantes)">⚑<span class="lbl"> Marcos</span></button>
     <button class="btn only-agenda" id="toggleSide" title="Pedidos aguardando resposta (abre numa janela)">⏳</button>
     <button class="btn only-agenda nav-d" id="dPrev" title="Dia anterior (seta ←)">‹ dia</button>
@@ -127,6 +128,7 @@
   <div class="overlay" id="ppOv" hidden><div class="panel wide" id="ppBody"></div></div>
   <div class="overlay" id="brOv" hidden><div class="br-wrap"><aside class="br-side" id="brSide"></aside><section class="br-main" id="brMain"></section></div><input type="file" id="brFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><input type="file" id="brLogoFile" accept="image/*" hidden></div>
   <div class="overlay" id="mdOv" hidden><div class="br-wrap"><aside class="br-side" id="mdSide"></aside><section class="br-main" id="mdMain"></section></div><input type="file" id="mdFile" accept=".docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
+  <div class="overlay" id="kpOv" hidden><div class="br-wrap"><aside class="br-side" id="kpSide"></aside><section class="br-main kp-main" id="kpMain"></section></div><input type="file" id="kpFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
   <div class="overlay" id="mdItOv" hidden><div class="panel" id="mdItBody" role="dialog"></div></div>
   <div class="soc-ov" id="socOv" hidden><div class="soc-modal" id="socModal" role="dialog"></div></div>
   <div class="overlay" id="stOv" hidden><div class="panel" id="stBody" style="max-width:440px"></div></div>

@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.on("dialog", lambda d: d.dismiss())
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); document.getElementById('overlay').hidden = true; view.modo = 'painel'; render(); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.47", "PC mostra V1.00.47")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.48", "PC mostra V1.00.48")
     I = pg.evaluate("() => Object.fromEntries(db.atividades.map(a => [a.titulo, a.id]))")
 
     print("--- 2) barrinha de ícones na 1ª linha do ⏳ Aguardando (painel, 1366x768)")
@@ -79,7 +79,7 @@ with sync_playwright() as p:
     w3 = I["Retorno da vistoria"]
     pg.click(f"#agCol .item[data-id='{w3}'] .wait-line"); pg.wait_for_timeout(200)
     textos = pg.evaluate("[...document.querySelectorAll('.pop .quick button')].map(b => b.textContent.trim())")
-    ok(textos == ["+1 dia útil", "+5", "Hoje", "Zerar"], f"Botões: {textos}")
+    ok(textos == ["+1 dia útil", "+5", "Hoje"], f"Botões: {textos}")
     larg = pg.evaluate("[...document.querySelectorAll('.pop .quick button')].map(b => Math.round(b.getBoundingClientRect().width))")
     alt = pg.evaluate("[...document.querySelectorAll('.pop .quick button')].map(b => Math.round(b.getBoundingClientRect().height))")
     ok(max(larg) - min(larg) <= 1 and len(set(alt)) == 1, f"Botões do mesmo tamanho ({larg})")
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     cx = br.new_context(viewport={"width": 390, "height": 844}); cx.add_init_script(RELOGIO)
     cel = cx.new_page(); ec = []; cel.on("pageerror", lambda e: ec.append(str(e)))
     cel.goto("file://" + os.path.abspath(CEL)); cel.wait_for_timeout(500)
-    ok(cel.evaluate("APP_VERSAO") == "V1.00.27", "Celular mostra V1.00.27")
+    ok(cel.evaluate("APP_VERSAO") == "V1.00.28", "Celular mostra V1.00.28")
     h = cel.evaluate("prazoRapidoHtml('qb')")
     ok(">Hoje<" in h and ">+10<" not in h, "Celular: '+10' virou 'Hoje'")
     res = cel.evaluate("""() => { const box = document.createElement('div'); box.innerHTML = prazoRapidoHtml('qb'); document.body.appendChild(box);
