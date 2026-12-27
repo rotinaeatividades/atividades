@@ -28,7 +28,7 @@ with sync_playwright() as p:
         b: { nome: 'Residencial Beta', tag: 'BETA', cidade: 'Cidade Um', d: { ini: '2026-01-01', prot: '2026-01-08', alv: '2026-03-01', ri: '2026-03-03', bk: '2026-03-05', apr: '2026-08-01' } },
         c: { nome: 'Residencial Gama', tag: 'GAMA', cidade: 'Cidade Um', d: { ini: '2026-12-10' } } } };
       document.getElementById('overlay').hidden = true; render(); }""")
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.49", "PC mostra V1.00.49")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.50", "PC mostra V1.00.50")
 
     print("--- 1) Visão geral: caixinhas alinhadas")
     pg.click("#kpBtn"); pg.wait_for_timeout(150)
@@ -46,8 +46,8 @@ with sync_playwright() as p:
     ok("Para aparecer no slide da CEF" in pg.locator(".kp-regra").inner_text() and "está no slide" in sit() and "não está" not in sit(), "Nota na tela; Alfa está no slide")
     pg.fill("[data-dt=bk]", ""); ok("falta a data do Pedido de financiamento" in sit(), "Sem o pedido: diz o que falta, na hora")
     pg.fill("[data-dt=alv]", ""); ok("Alvará de construção e do Pedido" in sit(), "Sem alvará e pedido: diz os dois")
-    pg.fill("[data-dt=alv]", "2026-02-01"); pg.fill("[data-dt=bk]", "2026-01-20"); pg.fill("[data-dt=apr]", "2026-12-01"); ok("já aprovou" in sit(), "Banco aprovou: diz que saiu")
-    pg.fill("[data-dt=apr]", ""); pg.click("[data-m=banco]"); ok("desmarcada" in sit(), "Caixinha desmarcada: avisa"); pg.click("[data-m=banco]"); ok("não está" not in sit(), "Volta ao slide")
+    pg.fill("[data-dt=alv]", "2026-02-01"); pg.fill("[data-dt=bk]", "2026-01-20"); pg.fill("[data-dt=apr]", "2026-12-01"); ok("não está" not in sit(), "Banco aprovou: continua no slide (V1.00.50)")
+    pg.fill("[data-dt=apr]", ""); pg.click("[data-m=cef]"); ok("desmarcada" in sit(), "Caixinha desmarcada: avisa"); pg.click("[data-m=cef]"); ok("não está" not in sit(), "Volta ao slide")
     pg.fill("[data-cp='2']", "2026-12-10"); ok(pg.locator("[data-cef='2']").inner_text() == "⏳ Impacto de risco", "Só o pedido: fica em análise sozinho")
     pg.fill("[data-cp='0']", "2026-11-19"); pg.fill("[data-ca='0']", "2026-11-30"); ok(pg.evaluate("kpCef(db.kpi.emp.a, 0)") == {"p": "2026-11-19", "a": "2026-11-30", "s": 2}, "Duas datas: aprovado")
     pg.fill("[data-cp='3']", "2026-12-10"); pg.fill("[data-ca='3']", "2026-12-01"); ok("antes do pedido" in pg.locator("[data-i='3']").inner_text(), "Atendido antes do pedido: avisa"); pg.fill("[data-ca='3']", ""); pg.fill("[data-cp='3']", "")
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     print("--- 4) divisão das cidades")
     def cen(n): pg.evaluate(CIDS, n); r = pg.evaluate(PAG); return [[x for x in s if x != "Notas"] for s in r], r, pg.evaluate(FORA)
     c, r, f = cen([["Curva", 11], ["Médio", 3], ["Pequena", 2]]); ok(c == [["Curva"], ["Médio", "Pequena"]] and not f, f"Cidade maior sozinha, menores juntas {r} {f}")
-    pg.evaluate("kpApresentar()"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100); pg.screenshot(path=f"{OUT}/v149_div1.png"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100); pg.screenshot(path=f"{OUT}/v149_div2.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+    pg.evaluate("kpApresentar()"); pg.keyboard.press("ArrowRight"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100); pg.screenshot(path=f"{OUT}/v149_div1.png"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100); pg.screenshot(path=f"{OUT}/v149_div2.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
     c, r, f = cen([["Curva", 10], ["Médio", 3]]); ok(c == [["Curva", "Médio"]] and not f, "Duas cidades que cabem: continua um slide só")
     c, r, f = cen([["Curva", 6], ["Médio", 2], ["Pequena", 1]]); ok(c == [["Curva", "Médio", "Pequena"]] and not f, "Três cidades que cabem: um slide só")
     c, r, f = cen([[f"C{i}", 2] for i in range(6)]); ok(len(c) == 2 and not f, f"6 cidades pequenas: 2 slides, sem espalhar {c}")

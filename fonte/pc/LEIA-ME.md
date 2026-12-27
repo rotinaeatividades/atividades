@@ -32,7 +32,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/12_revisoes_status_atalhos_repeticao_detalhes.js` | 🔁 revisões do briefing, 📋 relatório de status, painel de marcos, ⌨️ atalhos, repetições, janela 📝 detalhes |
 | `js/13_backup_etiquetas_aguardando_arrastar.js` | 🛡 backup e cópia do app, etiquetas/empreendimentos, ⏳ aguardando, arrastar e soltar, `startup()` |
 | `js/13b_juntar_empreendimentos.js` | 🔗 juntar empreendimentos duplicados (V1.00.45), apelidos (`db.config.apelidos`, `apelidoDe`), ↩ desfazer a última junção (IndexedDB `juDesfazer`) |
-| `js/20_kpi.js` | 📊 KPI (V1.00.48): `db.kpi`, tempos das etapas (`kpTempo`), ligação com a atividade (`a.kpiVinc`, `kpiSincronizar` chamado no `persist`), tela, importar do Excel (conferência, ↩ desfazer no IndexedDB `kpDesfazer`), slides, tela cheia e PDF. V1.00.49: `kpCef` (datas da CEF em `cefD`), `kpCefSit` (está no slide?), `kpPaginas` (divisão das cidades) |
+| `js/20_kpi.js` | 📊 KPI (V1.00.48): `db.kpi`, tempos das etapas (`kpTempo`), ligação com a atividade (`a.kpiVinc`, `kpiSincronizar` chamado no `persist`), tela, importar do Excel (conferência, ↩ desfazer no IndexedDB `kpDesfazer`), slides, tela cheia e PDF. V1.00.49: `kpCef` (datas da CEF em `cefD`), `kpPaginas` (divisão das cidades). V1.00.50: `kpPilha` (cidades empilhadas), `kpGlossario` (slide Empreendimentos), `kpCefMotivo` (quem entra no slide da CEF; caixinha em `oculta.cef`), `kpLegenda` |
 | `js/14_memorial_constantes.js` | 📐 memorial: constantes, modelos e dados iniciais |
 | `js/15_memorial_documentos_word.js` | 📐 montar os documentos (construtora, Caixa, comercial) e gerar Word/PDF |
 | `js/16_memorial_importar_word.js` | 📐 importar do Word (.docx) e 🔀 textos parecidos |
