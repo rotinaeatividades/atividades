@@ -1,10 +1,10 @@
 /* ---------- 📊 KPI: tempo de cada etapa por empreendimento (V1.00.48) ----------
-   db.kpi = { emp: { id: { proj | nome+tag, cidade, mostrar, oculta: {etapa: true}, d: {data: "aaaa-mm-dd"}, o: {data: id da atividade}, notas: {etapa: texto}, cef: [0|1|2 ×6] } },
+   db.kpi = { emp: { id: { proj | nome+tag, cidade, mostrar, oculta: {etapa: true}, d: {data: "aaaa-mm-dd"}, o: {data: id da atividade}, notas: {etapa: texto}, cef: [0|1|2 ×6], cefD: {análise: {p: pedido, a: atendido}} } },
               metas: { cidade: [6 metas em dias] }, cefDias: [6 prazos em dias úteis] }
    São 7 datas por empreendimento; os 6 tempos saem delas. A atividade ligada a uma data tem a.kpiVinc = { e: id, d: data }. */
 const KP_DATAS = [["ini", "Início do projeto", "Iniciar o projeto com o arquiteto"], ["prot", "1º protocolo na prefeitura", "Protocolar o projeto na prefeitura"],
   ["alv", "Alvará de construção", "Obter o alvará de construção"], ["ri", "Protocolo da incorporação", "Protocolar o registro de incorporação"],
-  ["reg", "Registro da incorporação", "Obter o registro de incorporação"], ["bk", "Pedido de financiamento", "Pedir o financiamento ao banco"], ["apr", "Aprovação do banco", "Obter a aprovação do banco"]];
+  ["reg", "Registro da incorporação", "Obter o registro de incorporação"], ["bk", "Pedido de financiamento", "Pedir o financiamento ao banco"], ["apr", "Aprovação Bancária", "Obter a aprovação bancária"]];
 const KP_RESPOSTA = { alv: 1, reg: 1, apr: 1 };       // datas que são a resposta de alguém: com ⏳ pedido feito, valem quando a resposta chega
 const KP_ETAPAS = [
   { id: "arq", de: "ini", ate: "prot", nome: "Projeto arquitetônico", desc: "Dias corridos da contratação do arquiteto até o 1º protocolo na prefeitura." },
@@ -12,7 +12,7 @@ const KP_ETAPAS = [
   { id: "prot", de: "alv", ate: "ri", nome: "Protocolo da incorporação", desc: "Dias corridos do alvará até o protocolo da incorporação no cartório." },
   { id: "cart", de: "ri", ate: "reg", nome: "Registro no cartório", desc: "Dias corridos do protocolo até o registro da incorporação. O registro permite vender as unidades." },
   { id: "fin", de: "alv", ate: "bk", nome: "Pedido de financiamento", desc: "Dias corridos do alvará até o pedido de financiamento da obra no banco." },
-  { id: "banco", de: "bk", ate: "apr", nome: "Aprovação do banco", desc: "Dias corridos do pedido até a aprovação do banco. O financiamento permite construir sem depender de capital próprio." }];
+  { id: "banco", de: "bk", ate: "apr", nome: "Aprovação Bancária", desc: "Dias corridos do pedido até a aprovação bancária. O financiamento permite construir sem depender de capital próprio." }];
 const KP_METAS = [120, 120, 5, 40, 10, 120];
 const KP_CEF = ["Engenharia", "Jurídico", "Impacto de risco", "Pré-conformidade", "Comitê", "Assinatura"], KP_CEF_DIAS = [90, 20, 10, 5, 15, 5];
 let kpSel = "", kpPos = "", kpPlano = null, kpUndoInfo = null, kpSeq = 0, kpAprI = 0;
@@ -41,6 +41,19 @@ function kpTempo(e, et, pos) {
   return b ? { st: "ok", dias: kpDias(a, b) } : { st: "and", dias: kpDias(a, pos) };
 }
 function kpMedia(l) { const x = l.filter(r => r.st !== "and"); return x.length ? Math.round(x.reduce((s, r) => s + r.dias, 0) / x.length) : null; }
+// análise da CEF: a data manda na situação (atendido = aprovado, só pedido = em análise); sem data vale o clique
+function kpCef(e, i) { const d = (e.cefD || {})[i] || {}; return { p: d.p || "", a: d.a || "", s: d.a ? 2 : d.p ? 1 : (e.cef || [])[i] || 0 }; }
+// está no slide da CEF? Senão, por quê
+function kpCefSit(e) {
+  const d = e.d || {}, f = [["alv", "Alvará de construção"], ["bk", "Pedido de financiamento"]].filter(([k]) => !d[k]).map(x => `<b>${x[1]}</b>`), t = kpTempo(e, KP_ETAPAS[5]);
+  const nao = m => `<div class="kp-sit n">⚠️ Este empreendimento <b>não está</b> no slide da CEF: ${m}.</div>`;
+  if (d.apr && d.apr <= kpHoje()) return nao("o banco já aprovou. Ele aparece nos concluídos do slide Aprovação Bancária");
+  if (f.length) return nao(`falta a data do ${f.join(" e do ")}`);
+  if (!t || t.st !== "and") return nao("as datas do alvará e do pedido são depois da data em “Posição em”");
+  if (e.mostrar === false) return nao("a caixinha “Mostrar na apresentação” está desmarcada");
+  if (!kpMostra(e, "banco")) return nao("a caixinha “Slide” da Aprovação Bancária está desmarcada");
+  return `<div class="kp-sit s">✅ Este empreendimento <b>está</b> no slide da CEF.</div>`;
+}
 // atividades ligadas às datas: concluiu → preenche; reabriu → limpa (roda a cada gravação e ao abrir, então vale também para o que foi concluído no celular)
 function kpiSincronizar() {
   if (!db.kpi || !db.kpi.emp) return 0;
@@ -90,6 +103,7 @@ function kpiJuntar(p, d) {                            // 🔗 juntar empreendime
   L[ip].d = { ...(L[id].d || {}), ...(L[ip].d || {}) };
   L[ip].o = { ...(L[id].o || {}), ...(L[ip].o || {}) };
   L[ip].notas = { ...(L[id].notas || {}), ...(L[ip].notas || {}) };
+  L[ip].cefD = { ...(L[id].cefD || {}), ...(L[ip].cefD || {}) }; if (!L[ip].cef && L[id].cef) L[ip].cef = L[id].cef;
   if (!L[ip].cidade && L[id].cidade) L[ip].cidade = L[id].cidade;
   db.atividades.forEach(a => { if (a.kpiVinc && a.kpiVinc.e === id) a.kpiVinc.e = ip; });
   delete L[id];
@@ -134,9 +148,9 @@ function renderKpi() {
   m.innerHTML = topo("<h2>Visão geral</h2>") + (kpUndoInfo ? `<div class="fx-undo kp-undo">Última importação: <b>${new Date(kpUndoInfo.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</b> — ${esc(kpUndoInfo.resumo)} <button class="btn" data-a="desfazer">↩ Desfazer esta importação</button></div>` : "") +
     (L.length ? `<div class="kp-dica">A caixinha marcada quer dizer que aparece no slide. O que você desmarca sai do slide <b>e da média</b>, sem apagar nada. A etapa só entra quando começa. Clique no nome para abrir as datas.</div>
     <table class="kp-geral"><tr><th>Empreendimento</th>${KP_ETAPAS.map(x => `<th class="c">${x.nome}</th>`).join("")}</tr>
-    ${L.map(({ id, e }) => { const c = kpCidade(e), h = c !== cid ? `<tr class="cid"><td>${esc(c)}</td>${kpMetas(c).map(x => `<td class="c">meta ${x}</td>`).join("")}</tr>` : ""; cid = c;
+    ${L.map(({ id, e }) => { const c = kpCidade(e), h = c !== cid ? `<tr class="cid"><td>${esc(c)}</td>${kpMetas(c).map(x => `<td class="c"><span class="al">meta ${x}</span></td>`).join("")}</tr>` : ""; cid = c;
       return h + `<tr class="${e.mostrar === false ? "fora" : ""}" data-e="${esc(id)}"><td><input type="checkbox" data-m="*" ${e.mostrar === false ? "" : "checked"} title="Mostrar na apresentação"> &nbsp;<span class="nm" data-k="${esc(id)}"><b>${esc(kpTag(e))}</b> ${esc(kpNome(e))}</span></td>` +
-        KP_ETAPAS.map(et => { const t = kpTempo(e, et); return `<td class="c">${t && t.dias !== undefined ? `<label><input type="checkbox" data-m="${et.id}" ${(e.oculta || {})[et.id] ? "" : "checked"} ${e.mostrar === false ? "disabled" : ""} title="Mostrar no slide ${esc(et.nome)}">${kpTempoHtml(e, et)}</label>` : kpTempoHtml(e, et)}</td>`; }).join("") + "</tr>"; }).join("")}</table>
+        KP_ETAPAS.map(et => { const t = kpTempo(e, et); return `<td class="c">${t && t.dias !== undefined ? `<label class="al"><input type="checkbox" data-m="${et.id}" ${(e.oculta || {})[et.id] ? "" : "checked"} ${e.mostrar === false ? "disabled" : ""} title="Mostrar no slide ${esc(et.nome)}">${kpTempoHtml(e, et)}</label>` : `<span class="al">${t ? "" : "<i></i>"}${kpTempoHtml(e, et)}</span>`}</td>`; }).join("") + "</tr>"; }).join("")}</table>
     <div class="kp-dica">Em <span class="kp-mais">vermelho</span>: passou da meta. Com ⏳: em andamento, ainda contando.</div>`
     : `<div class="br-vazio">O KPI ainda está vazio.<br><br><button class="btn primary" data-a="importar">⬆ Importar do Excel</button> <button class="btn" data-a="novo">＋ Acrescentar empreendimento</button></div>`);
 }
@@ -170,7 +184,6 @@ function kpOrigemHtml(id, e, k) {
     (e.proj ? `<select data-lig="${k}" title="Quando a atividade for concluída, a data é preenchida sozinha"><option value="">🔗 ligar a uma atividade…</option><option value="__nova">＋ criar: ${esc(KP_DATAS.find(x => x[0] === k)[2])}</option>${ab.map(a => `<option value="${esc(a.id)}">${esc(a.titulo.slice(0, 70))}</option>`).join("")}</select>` : "");
 }
 function kpRenderFicha(m, topo, id, e) {
-  const cef = e.cef || [];
   m.innerHTML = topo(`<span class="proj" style="--c:${e.proj ? colorOf(e.proj) : "#8a96a8"}">${esc(kpTag(e))}</span><h2>${esc(kpNome(e))}</h2>`) + `
     <div class="kp-cab" data-e="${esc(id)}"><label><input type="checkbox" data-m="*" ${e.mostrar === false ? "" : "checked"}> Mostrar na apresentação</label>
       <label>Cidade <input id="kpCid" list="kpCids" value="${esc(e.cidade || "")}"></label><datalist id="kpCids">${kpCidades().map(c => `<option value="${esc(c)}">`).join("")}</datalist><span style="flex:1"></span>
@@ -179,10 +192,13 @@ function kpRenderFicha(m, topo, id, e) {
     ${KP_DATAS.map(([k, n]) => { const et = KP_ETAPAS.find(x => x.ate === k);
       return `<tr data-d="${k}"><td><b>${n}</b></td><td><input type="date" data-dt="${k}" value="${esc((e.d || {})[k] || "")}"></td><td class="kp-o">${kpOrigemHtml(id, e, k)}</td>` +
         (et ? `<td>${et.nome} <small style="color:var(--muted)">meta ${kpMetas(kpCidade(e))[KP_ETAPAS.indexOf(et)]}</small></td><td class="kp-t">${kpTempoHtml(e, et)}</td><td><input type="checkbox" data-m="${et.id}" ${(e.oculta || {})[et.id] ? "" : "checked"} title="Mostrar no slide ${esc(et.nome)}"></td><td class="kp-nt"><input data-nt="${et.id}" maxlength="160" value="${esc((e.notas || {})[et.id] || "")}" placeholder="opcional"></td>` : `<td colspan="4"></td>`) + "</tr>"; }).join("")}</table>
-    <h3>Análise na CEF</h3><div class="kp-dica" style="margin:0">Clique para mudar: não iniciado → em análise → aprovado. Aparece no slide da CEF enquanto o banco não aprova.</div>
-    <div class="kp-cef" data-e="${esc(id)}">${KP_CEF.map((x, i) => `<button class="e${cef[i] || 0}" data-cef="${i}">${["", "⏳ ", "✓ "][cef[i] || 0]}${x}</button>`).join("")}</div>
-    <div class="kp-dica">As outras atividades (exigências, correções, reuniões) continuam na agenda normalmente e não mudam a conta. Se o pedido foi feito antes do alvará, o tempo do cartório e do banco conta a partir do alvará.</div>`;
+    <h3>Análise na CEF</h3><div class="kp-dica" style="margin:0">Clique para mudar: não iniciado → em análise → aprovado. As datas são opcionais e mudam a situação sozinhas: com o pedido fica em análise, com o atendimento fica aprovado.</div>
+    <div class="kp-cef" data-e="${esc(id)}">${KP_CEF.map((x, i) => { const c = kpCef(e, i); return `<div data-i="${i}">${kpCefBotao(c, i)}
+      <label>Pedido em <input type="date" data-cp="${i}" value="${esc(c.p)}"></label><label>Atendido em <input type="date" data-ca="${i}" value="${esc(c.a)}"></label></div>`; }).join("")}</div>
+    <div class="kp-dica">As outras atividades (exigências, correções, reuniões) continuam na agenda normalmente e não mudam a conta. Se o pedido foi feito antes do alvará, o tempo do cartório e do banco conta a partir do alvará.</div>
+    <div class="fx-regras kp-regra"><b>Para aparecer no slide da CEF:</b> preencha o <b>Alvará de construção</b> e o <b>Pedido de financiamento</b>, e deixe a <b>Aprovação Bancária</b> vazia. Quando o banco aprovar e você preencher essa data, ele sai do slide sozinho.<div id="kpSit">${kpCefSit(e)}</div></div>`;
 }
+function kpCefBotao(c, i) { return `<button class="e${c.s}" data-cef="${i}">${["", "⏳ ", "✓ "][c.s]}${KP_CEF[i]}</button>${c.p && c.a && c.a < c.p ? `<small class="kp-err">⚠ atendido antes do pedido</small>` : ""}`; }
 function kpNovoEmp(o) { const id = "k" + uid(); kpDb().emp[id] = { d: {}, ...o }; return id; }
 {
   const ov = document.getElementById("kpOv"), $ = id => document.getElementById(id), arq = $("kpFile");
@@ -193,7 +209,7 @@ function kpNovoEmp(o) { const id = "k" + uid(); kpDb().emp[id] = { d: {}, ...o }
   ov.addEventListener("click", async ev => {
     const t = ev.target, b = t.closest("[data-a]"), k = t.closest("[data-k]");
     if (k) { kpSel = k.dataset.k; kpPlano = null; renderKpi(); return; }
-    if (t.dataset.cef !== undefined) { const e = emp(t), i = +t.dataset.cef; e.cef = KP_CEF.map((_, j) => (e.cef || [])[j] || 0); e.cef[i] = (e.cef[i] + 1) % 3; kpGravar(); renderKpi(); return; }
+    if (t.dataset.cef !== undefined) { const e = emp(t), i = +t.dataset.cef, c = kpCef(e, i); if (c.p || c.a) { toast(`${KP_CEF[i]}: a situação vem das datas. Para mudar no clique, apague as datas.`); return; } e.cef = KP_CEF.map((_, j) => (e.cef || [])[j] || 0); e.cef[i] = (e.cef[i] + 1) % 3; kpGravar(); renderKpi(); return; }
     if (t.dataset.br) { const e = emp(t); e.d = e.d || {}; e.d[t.dataset.br] = t.dataset.v; kpGravar(); renderKpi(); return; }
     if (t.dataset.des) { const a = kpLigada(kpSel, t.dataset.des); if (a) { delete a.kpiVinc; persist(); } renderKpi(); return; }
     if (!b) return;
@@ -228,6 +244,14 @@ function kpNovoEmp(o) { const id = "k" + uid(); kpDb().emp[id] = { d: {}, ...o }
       kpGravar();
       t.closest("table").querySelectorAll("tr[data-d]").forEach(tr => {       // atualiza a linha sem tirar o cursor do campo
         const et = KP_ETAPAS.find(x => x.ate === tr.dataset.d); tr.querySelector(".kp-o").innerHTML = kpOrigemHtml(id, e, tr.dataset.d); if (et) tr.querySelector(".kp-t").innerHTML = kpTempoHtml(e, et); });
+      $("kpSit").innerHTML = kpCefSit(e);
+    } else if ((t.dataset.cp || t.dataset.ca) && e) {
+      if (t.validity.badInput || (t.value && t.value < "1990")) return;
+      const i = t.dataset.cp || t.dataset.ca, k = t.dataset.cp ? "p" : "a"; e.cefD = e.cefD || {}; const d = e.cefD[i] = { ...(e.cefD[i] || {}) };
+      if (t.value) d[k] = t.value; else delete d[k];
+      if (!d.p && !d.a) delete e.cefD[i];
+      kpGravar();
+      const q = t.closest("[data-i]"); q.querySelectorAll("button, small").forEach(x => x.remove()); q.insertAdjacentHTML("afterbegin", kpCefBotao(kpCef(e, i), i));
     } else if (t.dataset.nt && e) { e.notas = e.notas || {}; const v = t.value.trim(); if (v) e.notas[t.dataset.nt] = v; else delete e.notas[t.dataset.nt]; kpGravar(); }
     else if (t.id === "kpCid" && e) { e.cidade = t.value.trim(); kpGravar(); renderKpi(); }
     else if (t.dataset.lig && e && t.value) {
@@ -249,6 +273,8 @@ async function kpConferir(file) {
   kpPlano = kpPlanejar(abas); kpPlano.arq = file.name; renderKpi();
 }
 function kpPlanejar(abas) {
+  const velho = x => typeof x === "string" ? x.replace(/aprova[cç][aã]o do banco/gi, "Aprovação Bancária") : x;       // planilhas até a V1.00.48
+  abas = Object.fromEntries(Object.entries(abas).map(([k, l]) => [k, l.map((r, i) => k === "Notas" ? (r || []).map((x, j) => j === 1 ? velho(x) : x) : (r || []).map(velho))]));
   const K = JSON.parse(JSON.stringify(db.kpi || {})); K.emp = K.emp || {}; K.metas = K.metas || {};
   const novos = [], alts = [], erros = [], avisos = [], porTag = {}, etapa = s => KP_ETAPAS.find(x => norm(x.nome) === norm(String(s || "").trim()));
   const T = fxTabela(abas, "KPI", KP_AB.d);
@@ -328,11 +354,11 @@ const KP_CSS = `
 .kp-sl *{box-sizing:border-box}.kp-sl h1{font-size:31px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;color:#0c2140}.kp-sl .s{color:#4b5b75;font-size:16.5px;margin-top:6px}
 .kp-sl .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;height:78px;flex:none}.kp-sl .topo>div{flex:1;min-width:0}.kp-sl .topo img{width:145px;margin-top:2px}
 .kp-sl .corpo{height:588px;display:flex;gap:22px;flex:none}.kp-sl .dir{flex:1;min-width:0;display:flex;flex-direction:column;gap:22px}
-.kp-sl .cd{background:#fff;border:1px solid #dde4ef;border-radius:12px;padding:16px 26px}.kp-sl .cd.g{width:790px;flex:none}.kp-sl h2{font-size:21px;font-weight:700;margin:0 0 8px;line-height:28px;color:#0c2140}.kp-sl h2 small{font-size:14px;font-weight:400;color:#5a6a84}
+.kp-sl .cd{background:#fff;border:1px solid #dde4ef;border-radius:12px;padding:16px 26px}.kp-sl .cd.g{width:790px;flex:none}.kp-sl .cd.t{flex:1}.kp-sl h2{font-size:21px;font-weight:700;margin:0 0 8px;line-height:28px;color:#0c2140}.kp-sl h2 small{font-size:14px;font-weight:400;color:#5a6a84}
 .kp-sl .nt{flex:1;min-height:0;overflow:hidden;font-size:16.5px;line-height:1.38}.kp-sl .nt ul{margin:0;padding-left:20px}.kp-sl .nt li{margin-top:.6em}.kp-sl .nt li:first-child{margin-top:0}
 .kp-sl .leg{display:flex;gap:34px;margin-top:20px;font-size:15px;color:#33425c;flex:none}.kp-sl .leg i{display:inline-block;width:22px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}.kp-sl .leg span:last-child{margin-left:auto;color:#5a6a84}
-.kp-sl svg{display:block}.kp-sl table{border-collapse:separate;border-spacing:6px;width:100%;margin-top:22px}.kp-sl th{font-size:16px;padding:0 0 8px;text-align:center;vertical-align:bottom;color:#0c2140}.kp-sl th small{display:block;font-weight:400;color:#5a6a84;font-size:13px}
-.kp-sl td{height:66px;text-align:center;font-size:17px;font-weight:700;border-radius:6px}.kp-sl td.n{text-align:left;width:220px;font-size:18px}.kp-sl td.n small{display:block;font-weight:400;font-size:13px;color:#5a6a84}.kp-sl .c0{background:#eceff5;color:#66748c;font-weight:400}.kp-sl .c1{background:#fdeecb;color:#6b4700}.kp-sl .c2{background:#d3ecdd;color:#14532d}
+.kp-sl svg{display:block}.kp-sl table{border-collapse:separate;border-spacing:6px;width:100%;margin-top:22px;table-layout:fixed}.kp-sl th:first-child{width:220px}.kp-sl th{font-size:16px;padding:0 0 8px;text-align:center;vertical-align:bottom;color:#0c2140}.kp-sl th small{display:block;font-weight:400;color:#5a6a84;font-size:13px}
+.kp-sl td{height:70px;text-align:center;font-size:17px;font-weight:700;border-radius:6px}.kp-sl td.n{text-align:left;width:220px;font-size:18px}.kp-sl td.n small{display:block;font-weight:400;font-size:13px;color:#5a6a84}.kp-sl td[class^=c] small{display:block;font-weight:400;font-size:13px;line-height:1.25;margin-top:2px;color:#26364f}.kp-sl .c0{background:#eceff5;color:#66748c;font-weight:400}.kp-sl .c1{background:#fdeecb;color:#6b4700}.kp-sl .c2{background:#d3ecdd;color:#14532d}
 .kp-sl.capa{padding:0;background:#e6eafd}.kp-sl.capa .q{position:absolute;left:49px;top:37px;width:1268px;height:684px;border-radius:70px;overflow:hidden;background:linear-gradient(135deg,#ccd4fe,#dde5ff);border:1px solid #f3f5ff}
 .kp-sl.capa .o{position:absolute;right:-90px;top:-130px;width:560px;height:520px;border-radius:50%;background:radial-gradient(circle at 30% 34%,#2e6bff 0,#0a3cff 38%,#3a08f5 68%,#4a0fa8 100%);filter:blur(9px)}
 .kp-sl.capa .lg{position:absolute;right:66px;top:66px;width:180px;filter:brightness(0) invert(1)}.kp-sl.capa .t{position:absolute;left:98px;top:160px;width:680px}.kp-sl.capa .t b{display:block;font-size:92px;line-height:1.1;color:#02163a}
@@ -379,34 +405,40 @@ function kpNotas(et, blocos, porCid) {
   g.forEach((tags, t) => out.push(`<b>${esc(tags.join(" e "))}:</b> ${esc(t)}`));
   return out;
 }
-function kpPaginas(blocos) {                          // distribui as cidades: a maior à esquerda, até duas à direita; o que não cabe vai para outro slide
-  const pg = [], H = 588, N = 150; blocos = [...blocos];
-  while (blocos.length) {
-    const p = { esq: blocos.shift(), dir: [], faixa: false };
-    if (blocos.length > 1 && kpAltura(blocos[0], 28) + kpAltura(blocos[1], 28) + 22 <= H - 122 && kpAltura(p.esq, 28) <= H - 122) { p.dir = blocos.splice(0, 2); p.faixa = true; }
-    else if (blocos.length && kpAltura(blocos[0], 28) <= H - 22 - N) p.dir = blocos.splice(0, 1);
-    pg.push(p);
-  }
-  return pg;
+// distribui as cidades (da maior para a menor): uma à esquerda e até duas à direita. Usa o menor número de slides;
+// quando precisa de mais de um, a maior fica o mais sozinha possível e as pequenas ficam juntas
+function kpPaginas(blocos) {
+  const H = 588, N = 150, memo = {};
+  const cabe = (i, n) => n === 0 || (n === 1 ? kpAltura(blocos[i + 1], 28) <= H - 22 - N
+    : kpAltura(blocos[i], 28) <= H - 122 && kpAltura(blocos[i + 1], 28) + kpAltura(blocos[i + 2], 28) + 22 <= H - 122);
+  const f = i => {
+    if (i >= blocos.length) return [];
+    if (memo[i]) return memo[i];
+    let m = null;
+    for (let n = 0; n < 3 && i + n < blocos.length; n++) if (cabe(i, n)) { const r = f(i + n + 1); if (!m || r.length + 1 < m.length) m = [{ esq: blocos[i], dir: blocos.slice(i + 1, i + 1 + n), faixa: n === 2 }, ...r]; }
+    return memo[i] = m;
+  };
+  return f(0);
 }
 function kpSlides() {
   const pos = kpHoje(), S = [], topo = (t, s) => `<div class="topo"><div><h1>${esc(t)}</h1><div class="s">${esc(s)}</div></div><img src="${BLUE_LOGO}" alt=""></div>`;
-  S.push(`<section class="kp-sl capa"><div class="q"><div class="o"></div><img class="lg" src="${BLUE_LOGO}" alt=""><div class="t"><b>KPI</b><div>Incorporação</div><p>Tempo de cada etapa, do projeto à aprovação do banco</p><p>Posição em ${fmtFull(pos)}</p></div></div></section>`);
+  S.push(`<section class="kp-sl capa"><div class="q"><div class="o"></div><img class="lg" src="${BLUE_LOGO}" alt=""><div class="t"><b>KPI</b><div>Incorporação</div><p>Tempo de cada etapa, do projeto à aprovação bancária</p><p>Posição em ${fmtFull(pos)}</p></div></div></section>`);
   KP_ETAPAS.forEach((et, i) => {
     const porCid = {}; kpLinhas(et, pos).forEach(r => (porCid[kpCidade(r.e)] ||= []).push(r));
     const cids = Object.keys(porCid).sort((a, b) => porCid[b].length - porCid[a].length || a.localeCompare(b, "pt-BR")); if (!cids.length) return;
     cids.forEach(c => { porCid[c].meta = kpMetas(c)[i]; porCid[c].sort((a, b) => (a.st === "and") - (b.st === "and") || b.dias - a.dias); });
     const blocos = cids.flatMap(c => { const n = Math.ceil(porCid[c].length / KP_MAX); return Array.from({ length: n }, (_, k) => ({ cid: c, meta: porCid[c].meta, l: porCid[c].slice(k * KP_MAX, (k + 1) * KP_MAX), parte: n > 1 ? `(${k + 1} de ${n})` : "" })); });
     kpPaginas(blocos).forEach(p => {
-      const Hc = p.faixa ? 588 - 122 : 588, passo = (b, H) => Math.max(28, Math.min(45, (H - kpAltura(b, 0)) / b.l.length)), hd = p.faixa ? (Hc - 22) / 2 : 588 - 22 - 150;
+      const L = kpNotas(et, [p.esq, ...p.dir], porCid), Hc = p.faixa && L.length ? 588 - 122 : 588, passo = (b, H) => Math.max(28, Math.min(45, (H - kpAltura(b, 0)) / b.l.length)), hd = p.faixa ? (Hc - 22) / 2 : 588 - 22 - 150;
       const card = (b, w, H, cl) => `<div class="cd ${cl}"><h2>${esc(b.cid)} <small>${b.parte}</small></h2>${kpGrafico(b, w, passo(b, H))}</div>`;
-      const nt = `<div class="cd nt"${p.faixa ? ` style="flex:none;height:100px;margin-top:22px;padding:12px 26px"` : ""}>${p.faixa ? "" : "<h2>Notas</h2>"}<ul>${kpNotas(et, [p.esq, ...p.dir], porCid).map(x => `<li>${x}</li>`).join("")}</ul></div>`;
-      S.push(`<section class="kp-sl">${topo(kpTitulo(et, p.esq.cid, porCid[p.esq.cid]), et.desc)}<div class="corpo" ${p.faixa ? `style="height:${Hc}px"` : ""}>${card(p.esq, 736, Hc, "g")}<div class="dir">${p.dir.map(b => card(b, 420, hd, "")).join("")}${p.faixa ? "" : nt}</div></div>${p.faixa ? nt : ""}
+      const nt = !L.length ? "" : `<div class="cd nt"${p.faixa ? ` style="flex:none;height:100px;margin-top:22px;padding:12px 26px"` : ""}>${p.faixa ? "" : "<h2>Notas</h2>"}<ul>${L.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+      S.push(`<section class="kp-sl">${topo(kpTitulo(et, p.esq.cid, porCid[p.esq.cid]), et.desc)}<div class="corpo" ${p.faixa ? `style="height:${Hc}px"` : ""}>${!nt && !p.dir.length ? card(p.esq, 1232, Hc, "t") : `${card(p.esq, 736, Hc, "g")}<div class="dir">${p.dir.map(b => card(b, 420, hd, "")).join("")}${p.faixa ? "" : nt}</div>`}</div>${p.faixa ? nt : ""}
         <div class="leg"><span><i style="background:#2f6fc4"></i>dias até a meta</span><span><i style="background:#d9482b"></i>dias além da meta</span><span><i style="background:repeating-linear-gradient(135deg,#2f6fc4 0 3px,#dbe7f8 3px 7px)"></i>listrado: ainda em andamento, contado até ${fmtFull(pos)}</span><span>${p.dir.length ? "Cada cidade tem a sua escala" : ""}</span></div></section>`);
     });
   });
   const cef = kpLinhas(KP_ETAPAS[5], pos).filter(r => r.st === "and"), cd = (db.kpi || {}).cefDias || KP_CEF_DIAS;
-  for (let i = 0; i < cef.length; i += 7) S.push(`<section class="kp-sl">${topo("Aprovações na CEF: em que etapa está cada empreendimento", `Prazo médio de cada análise em dias úteis. Posição em ${fmtFull(pos)}.`)}<table><tr><th></th>${KP_CEF.map((x, j) => `<th>${x}<small>${cd[j]} dias úteis</small></th>`).join("")}</tr>${cef.slice(i, i + 7).map(r => `<tr><td class="n">${esc(kpTag(r.e))}<small>${esc(kpNome(r.e))}</small></td>${KP_CEF.map((_, j) => { const s = (r.e.cef || [])[j] || 0; return `<td class="c${s}">${["não iniciado", "em análise", "✓ aprovado"][s]}</td>`; }).join("")}</tr>`).join("")}</table></section>`);
+  for (let i = 0; i < cef.length; i += 7) S.push(`<section class="kp-sl">${topo("Aprovações na CEF: em que etapa está cada empreendimento", `Prazo médio de cada análise em dias úteis. Posição em ${fmtFull(pos)}.`)}<table><tr><th></th>${KP_CEF.map((x, j) => `<th>${x}<small>${cd[j]} dias úteis</small></th>`).join("")}</tr>${cef.slice(i, i + 7).map(r => `<tr><td class="n">${esc(kpTag(r.e))}<small>${esc(kpNome(r.e))}</small></td>${KP_CEF.map((_, j) => { const c = kpCef(r.e, j), t = [c.p && (c.a ? `Pedido em: ${fmtFull(c.p)}` : `Pedido em ${fmtFull(c.p)}<br>e está em andamento`), c.a && `Atendido em: ${fmtFull(c.a)}`].filter(Boolean).join("<br>");
+    return `<td class="c${c.s}">${["não iniciado", "em análise", "✓ aprovado"][c.s]}${t ? `<small>${t}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></section>`);
   return S;
 }
 function kpAjustar(host) {                            // título e notas compridos: diminui a letra até caber
