@@ -12,7 +12,8 @@
   .kp-main th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
   .kp-main td { padding: 6px 8px; border-bottom: 1px solid #1c2532; font-size: 13px; }
   .kp-geral td.c, .kp-geral th.c { text-align: center; width: 12.5%; }
-  .kp-geral td.c label { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
+  .kp-geral td.c .al { display: flex; gap: 7px; align-items: center; margin-left: calc(50% - 34px); white-space: nowrap; } .kp-geral td.c label { cursor: pointer; } .kp-geral td.c input { flex: none; }
+  .kp-geral td.c .al i { width: 15px; } .kp-geral td.c { padding-left: 4px; padding-right: 4px; }
   .kp-geral tr.fora td { opacity: .45; } .kp-geral tr.fora td:first-child { opacity: 1; }
   .kp-geral tr.cid td { color: var(--head-text); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding-top: 14px; }
   .kp-geral .nm { cursor: pointer; } .kp-geral .nm:hover { color: var(--today); }
@@ -25,7 +26,8 @@
   .kp-ficha .kp-o { color: var(--muted); font-size: 12px; max-width: 250px; } .kp-ficha .kp-o select { max-width: 210px; font-size: 12px; padding: 3px 6px; }
   .kp-ficha .kp-t { white-space: nowrap; }
   .kp-cef { display: flex; gap: 8px; margin: 8px 0; }
-  .kp-cef button { flex: 1; background: #0e141c; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 9px 6px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .kp-cef > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; } .kp-cef label { color: var(--muted); font-size: 11.5px; } .kp-cef label input { width: 100%; box-sizing: border-box; margin-top: 2px; }
+  .kp-cef button { background: #0e141c; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 9px 6px; font: inherit; font-size: 12.5px; cursor: pointer; }
   .kp-cef button.e1 { background: #4a3a12; color: #f7dc9a; } .kp-cef button.e2 { background: #17402f; color: #a7e3c3; }
   .kp-metas input { width: 74px; text-align: center; }
   .kp-main h3 { font-size: 14px; margin: 18px 0 4px; }
@@ -37,3 +39,4 @@
   .kp-apr.mexeu .kp-ctl { opacity: 1; } .kp-apr:not(.mexeu) { cursor: none; }
   .kp-ctl button { background: none; border: 0; color: #fff; font: inherit; font-size: 16px; padding: 3px 9px; cursor: pointer; }
   .kp-ficha td small { white-space: nowrap; }
+  .kp-regra { line-height: 1.55; } .kp-sit { margin-top: 6px; } .kp-sit.s { color: #7fd6a8; } .kp-sit.n { color: #f3c46b; }
