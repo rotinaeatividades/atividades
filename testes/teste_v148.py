@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: erros.append(str(e))); pg.on("dialog", lambda x: x.accept())
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); resetUndo(); document.getElementById('overlay').hidden = true; view.modo = 'painel'; render(); setStatus('ok', 'Salvo às 21:37'); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.49", "PC mostra V1.00.49")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.50", "PC mostra V1.00.50")
 
     ok(pg.evaluate("document.querySelector('.topbar').getBoundingClientRect().top") == 0 and not pg.evaluate("[...document.body.childNodes].some(n => n.nodeType === 3 && n.data.includes('{'))"), "Nenhum código solto aparece na tela")
 
@@ -142,7 +142,7 @@ with sync_playwright() as p:
     print("--- tela cheia e PDF")
     pg.click("#kpBtn"); pg.click("[data-a=apresentar]"); pg.wait_for_timeout(500)
     ok(pg.locator("#kpApr .kp-sl.on.capa").count() == 1, "Apresentar abre na capa"); pg.screenshot(path=f"{OUT}/v148_capa.png")
-    pg.keyboard.press("ArrowRight"); pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(100)
+    [pg.keyboard.press("ArrowRight") for _ in range(3)]; pg.wait_for_timeout(100)  # desde a V1.00.50 o 2º slide é o Empreendimentos
     ok("Prefeitura" in pg.locator("#kpApr .kp-sl.on h1").inner_text(), "Seta → avança"); pg.screenshot(path=f"{OUT}/v148_slide.png")
     pg.keyboard.press("End"); ok("CEF" in pg.locator("#kpApr .kp-sl.on h1").inner_text(), "End vai ao último"); pg.keyboard.press("ArrowRight"); ok(pg.locator("#kpApr .kp-sl.on").count() == 1, "Não passa do último")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300); ok(pg.locator("#kpApr").count() == 0 and pg.locator("#kpOv").is_visible(), "Esc sai da apresentação e volta ao KPI")

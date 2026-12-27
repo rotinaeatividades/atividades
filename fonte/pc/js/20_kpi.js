@@ -1,5 +1,5 @@
 /* ---------- 📊 KPI: tempo de cada etapa por empreendimento (V1.00.48) ----------
-   db.kpi = { emp: { id: { proj | nome+tag, cidade, mostrar, oculta: {etapa: true}, d: {data: "aaaa-mm-dd"}, o: {data: id da atividade}, notas: {etapa: texto}, cef: [0|1|2 ×6], cefD: {análise: {p: pedido, a: atendido}} } },
+   db.kpi = { emp: { id: { proj | nome+tag, cidade, mostrar, oculta: {etapa ou "cef": true}, d: {data: "aaaa-mm-dd"}, o: {data: id da atividade}, notas: {etapa: texto}, cef: [0|1|2 ×6], cefD: {análise: {p: pedido, a: atendido}} } },
               metas: { cidade: [6 metas em dias] }, cefDias: [6 prazos em dias úteis] }
    São 7 datas por empreendimento; os 6 tempos saem delas. A atividade ligada a uma data tem a.kpiVinc = { e: id, d: data }. */
 const KP_DATAS = [["ini", "Início do projeto", "Iniciar o projeto com o arquiteto"], ["prot", "1º protocolo na prefeitura", "Protocolar o projeto na prefeitura"],
@@ -43,17 +43,18 @@ function kpTempo(e, et, pos) {
 function kpMedia(l) { const x = l.filter(r => r.st !== "and"); return x.length ? Math.round(x.reduce((s, r) => s + r.dias, 0) / x.length) : null; }
 // análise da CEF: a data manda na situação (atendido = aprovado, só pedido = em análise); sem data vale o clique
 function kpCef(e, i) { const d = (e.cefD || {})[i] || {}; return { p: d.p || "", a: d.a || "", s: d.a ? 2 : d.p ? 1 : (e.cef || [])[i] || 0 }; }
-// está no slide da CEF? Senão, por quê
-function kpCefSit(e) {
-  const d = e.d || {}, f = [["alv", "Alvará de construção"], ["bk", "Pedido de financiamento"]].filter(([k]) => !d[k]).map(x => `<b>${x[1]}</b>`), t = kpTempo(e, KP_ETAPAS[5]);
-  const nao = m => `<div class="kp-sit n">⚠️ Este empreendimento <b>não está</b> no slide da CEF: ${m}.</div>`;
-  if (d.apr && d.apr <= kpHoje()) return nao("o banco já aprovou. Ele aparece nos concluídos do slide Aprovação Bancária");
-  if (f.length) return nao(`falta a data do ${f.join(" e do ")}`);
-  if (!t || t.st !== "and") return nao("as datas do alvará e do pedido são depois da data em “Posição em”");
-  if (e.mostrar === false) return nao("a caixinha “Mostrar na apresentação” está desmarcada");
-  if (!kpMostra(e, "banco")) return nao("a caixinha “Slide” da Aprovação Bancária está desmarcada");
-  return `<div class="kp-sit s">✅ Este empreendimento <b>está</b> no slide da CEF.</div>`;
+// slide da CEF: entra com alvará e pedido; depois de aprovado continua (se tiver alguma análise preenchida) até desmarcar a caixinha (oculta.cef)
+function kpCefMotivo(e, pos) {                       // "" = está no slide; senão, por que não está
+  const d = e.d || {}, f = [["alv", "Alvará de construção"], ["bk", "Pedido de financiamento"]].filter(([k]) => !d[k]).map(x => `<b>${x[1]}</b>`), t = kpTempo(e, KP_ETAPAS[5], pos);
+  if (f.length) return `falta a data do ${f.join(" e do ")}`;
+  if (!t || t.st === "espera") return "as datas do alvará e do pedido são depois da data em “Posição em”";
+  if (t.st === "err") return "a data da Aprovação Bancária está antes do pedido ou do alvará";
+  if (e.mostrar === false) return "a caixinha “Mostrar na apresentação” está desmarcada";
+  if (!kpMostra(e, "cef")) return "a caixinha “Mostrar no slide da CEF” está desmarcada";
+  if (t.st === "ok" && !KP_CEF.some((_, i) => kpCef(e, i).s)) return "o banco já aprovou e nenhuma análise foi preenchida";
+  return "";
 }
+function kpCefSit(e) { const m = kpCefMotivo(e); return m ? `<div class="kp-sit n">⚠️ Este empreendimento <b>não está</b> no slide da CEF: ${m}.</div>` : `<div class="kp-sit s">✅ Este empreendimento <b>está</b> no slide da CEF.</div>`; }
 // atividades ligadas às datas: concluiu → preenche; reabriu → limpa (roda a cada gravação e ao abrir, então vale também para o que foi concluído no celular)
 function kpiSincronizar() {
   if (!db.kpi || !db.kpi.emp) return 0;
@@ -192,11 +193,11 @@ function kpRenderFicha(m, topo, id, e) {
     ${KP_DATAS.map(([k, n]) => { const et = KP_ETAPAS.find(x => x.ate === k);
       return `<tr data-d="${k}"><td><b>${n}</b></td><td><input type="date" data-dt="${k}" value="${esc((e.d || {})[k] || "")}"></td><td class="kp-o">${kpOrigemHtml(id, e, k)}</td>` +
         (et ? `<td>${et.nome} <small style="color:var(--muted)">meta ${kpMetas(kpCidade(e))[KP_ETAPAS.indexOf(et)]}</small></td><td class="kp-t">${kpTempoHtml(e, et)}</td><td><input type="checkbox" data-m="${et.id}" ${(e.oculta || {})[et.id] ? "" : "checked"} title="Mostrar no slide ${esc(et.nome)}"></td><td class="kp-nt"><input data-nt="${et.id}" maxlength="160" value="${esc((e.notas || {})[et.id] || "")}" placeholder="opcional"></td>` : `<td colspan="4"></td>`) + "</tr>"; }).join("")}</table>
-    <h3>Análise na CEF</h3><div class="kp-dica" style="margin:0">Clique para mudar: não iniciado → em análise → aprovado. As datas são opcionais e mudam a situação sozinhas: com o pedido fica em análise, com o atendimento fica aprovado.</div>
+    <h3 class="kp-h3c" data-e="${esc(id)}">Análise na CEF <label><input type="checkbox" data-m="cef" ${kpMostra({ oculta: e.oculta }, "cef") ? "checked" : ""}> Mostrar no slide da CEF</label></h3><div class="kp-dica" style="margin:0">Clique para mudar: não iniciado → em análise → aprovado. As datas são opcionais e mudam a situação sozinhas: com o pedido fica em análise, com o atendimento fica aprovado.</div>
     <div class="kp-cef" data-e="${esc(id)}">${KP_CEF.map((x, i) => { const c = kpCef(e, i); return `<div data-i="${i}">${kpCefBotao(c, i)}
       <label>Pedido em <input type="date" data-cp="${i}" value="${esc(c.p)}"></label><label>Atendido em <input type="date" data-ca="${i}" value="${esc(c.a)}"></label></div>`; }).join("")}</div>
     <div class="kp-dica">As outras atividades (exigências, correções, reuniões) continuam na agenda normalmente e não mudam a conta. Se o pedido foi feito antes do alvará, o tempo do cartório e do banco conta a partir do alvará.</div>
-    <div class="fx-regras kp-regra"><b>Para aparecer no slide da CEF:</b> preencha o <b>Alvará de construção</b> e o <b>Pedido de financiamento</b>, e deixe a <b>Aprovação Bancária</b> vazia. Quando o banco aprovar e você preencher essa data, ele sai do slide sozinho.<div id="kpSit">${kpCefSit(e)}</div></div>`;
+    <div class="fx-regras kp-regra"><b>Para aparecer no slide da CEF:</b> preencha o <b>Alvará de construção</b> e o <b>Pedido de financiamento</b>, e deixe marcada a caixinha <b>Mostrar no slide da CEF</b>. Quando o banco aprovar, ele continua no slide, com as datas. Para tirar, desmarque a caixinha.<div id="kpSit">${kpCefSit(e)}</div></div>`;
 }
 function kpCefBotao(c, i) { return `<button class="e${c.s}" data-cef="${i}">${["", "⏳ ", "✓ "][c.s]}${KP_CEF[i]}</button>${c.p && c.a && c.a < c.p ? `<small class="kp-err">⚠ atendido antes do pedido</small>` : ""}`; }
 function kpNovoEmp(o) { const id = "k" + uid(); kpDb().emp[id] = { d: {}, ...o }; return id; }
@@ -251,7 +252,7 @@ function kpNovoEmp(o) { const id = "k" + uid(); kpDb().emp[id] = { d: {}, ...o }
       if (t.value) d[k] = t.value; else delete d[k];
       if (!d.p && !d.a) delete e.cefD[i];
       kpGravar();
-      const q = t.closest("[data-i]"); q.querySelectorAll("button, small").forEach(x => x.remove()); q.insertAdjacentHTML("afterbegin", kpCefBotao(kpCef(e, i), i));
+      const q = t.closest("[data-i]"); q.querySelectorAll("button, small").forEach(x => x.remove()); q.insertAdjacentHTML("afterbegin", kpCefBotao(kpCef(e, i), i)); $("kpSit").innerHTML = kpCefSit(e);
     } else if (t.dataset.nt && e) { e.notas = e.notas || {}; const v = t.value.trim(); if (v) e.notas[t.dataset.nt] = v; else delete e.notas[t.dataset.nt]; kpGravar(); }
     else if (t.id === "kpCid" && e) { e.cidade = t.value.trim(); kpGravar(); renderKpi(); }
     else if (t.dataset.lig && e && t.value) {
@@ -354,7 +355,9 @@ const KP_CSS = `
 .kp-sl *{box-sizing:border-box}.kp-sl h1{font-size:31px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;color:#0c2140}.kp-sl .s{color:#4b5b75;font-size:16.5px;margin-top:6px}
 .kp-sl .topo{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;height:78px;flex:none}.kp-sl .topo>div{flex:1;min-width:0}.kp-sl .topo img{width:145px;margin-top:2px}
 .kp-sl .corpo{height:588px;display:flex;gap:22px;flex:none}.kp-sl .dir{flex:1;min-width:0;display:flex;flex-direction:column;gap:22px}
-.kp-sl .cd{background:#fff;border:1px solid #dde4ef;border-radius:12px;padding:16px 26px}.kp-sl .cd.g{width:790px;flex:none}.kp-sl .cd.t{flex:1}.kp-sl h2{font-size:21px;font-weight:700;margin:0 0 8px;line-height:28px;color:#0c2140}.kp-sl h2 small{font-size:14px;font-weight:400;color:#5a6a84}
+.kp-sl .cd{background:#fff;border:1px solid #dde4ef;border-radius:12px;padding:16px 26px}.kp-sl .cd.g{width:790px;flex:none}.kp-sl .cd.t{flex:1}.kp-sl .pl{flex:1;display:flex;flex-direction:column;gap:22px}.kp-sl .pl .cd{flex:1 0 auto}.kp-sl .pl+.dir{flex:none;width:474px}
+.kp-sl .gl{display:flex;flex-direction:column;gap:22px}.kp-sl .gl .cd{padding:18px 30px 24px}.kp-sl .gl h2{margin:0 0 18px}.kp-sl .gl .g{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 24px}.kp-sl .gl .i{border-left:4px solid #2f6fc4;padding-left:14px;height:52px;min-width:0}
+.kp-sl .gl b{display:block;font-size:23px;line-height:28px}.kp-sl .gl .i span{display:block;line-height:24px;color:#4b5b75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kp-sl h2{font-size:21px;font-weight:700;margin:0 0 8px;line-height:28px;color:#0c2140}.kp-sl h2 small{font-size:14px;font-weight:400;color:#5a6a84}
 .kp-sl .nt{flex:1;min-height:0;overflow:hidden;font-size:16.5px;line-height:1.38}.kp-sl .nt ul{margin:0;padding-left:20px}.kp-sl .nt li{margin-top:.6em}.kp-sl .nt li:first-child{margin-top:0}
 .kp-sl .leg{display:flex;gap:34px;margin-top:20px;font-size:15px;color:#33425c;flex:none}.kp-sl .leg i{display:inline-block;width:22px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}.kp-sl .leg span:last-child{margin-left:auto;color:#5a6a84}
 .kp-sl svg{display:block}.kp-sl table{border-collapse:separate;border-spacing:6px;width:100%;margin-top:22px;table-layout:fixed}.kp-sl th:first-child{width:220px}.kp-sl th{font-size:16px;padding:0 0 8px;text-align:center;vertical-align:bottom;color:#0c2140}.kp-sl th small{display:block;font-weight:400;color:#5a6a84;font-size:13px}
@@ -405,24 +408,52 @@ function kpNotas(et, blocos, porCid) {
   g.forEach((tags, t) => out.push(`<b>${esc(tags.join(" e "))}:</b> ${esc(t)}`));
   return out;
 }
+// cidades pequenas uma embaixo da outra: devolve a altura de cada linha se couberem com folga; senão, 0
+function kpPilha(bs) {
+  if (bs.length < 2) return 0;
+  const h = (588 - 22 * (bs.length - 1) - bs.reduce((s, b) => s + kpAltura(b, 0), 0)) / bs.reduce((s, b) => s + b.l.length, 0);
+  return h >= 34 ? Math.min(45, h) : 0;
+}
 // distribui as cidades (da maior para a menor): uma à esquerda e até duas à direita. Usa o menor número de slides;
 // quando precisa de mais de um, a maior fica o mais sozinha possível e as pequenas ficam juntas
 function kpPaginas(blocos) {
   const H = 588, N = 150, memo = {};
-  const cabe = (i, n) => n === 0 || (n === 1 ? kpAltura(blocos[i + 1], 28) <= H - 22 - N
+  const cabe = (i, n) => n === 0 || kpPilha(blocos.slice(i, i + 1 + n)) || (n === 1 ? kpAltura(blocos[i + 1], 28) <= H - 22 - N
     : kpAltura(blocos[i], 28) <= H - 122 && kpAltura(blocos[i + 1], 28) + kpAltura(blocos[i + 2], 28) + 22 <= H - 122);
   const f = i => {
     if (i >= blocos.length) return [];
     if (memo[i]) return memo[i];
     let m = null;
-    for (let n = 0; n < 3 && i + n < blocos.length; n++) if (cabe(i, n)) { const r = f(i + n + 1); if (!m || r.length + 1 < m.length) m = [{ esq: blocos[i], dir: blocos.slice(i + 1, i + 1 + n), faixa: n === 2 }, ...r]; }
+    for (let n = 0; n < 3 && i + n < blocos.length; n++) if (cabe(i, n)) { const r = f(i + n + 1); if (!m || r.length + 1 < m.length) m = [{ esq: blocos[i], dir: blocos.slice(i + 1, i + 1 + n), pilha: kpPilha(blocos.slice(i, i + 1 + n)), faixa: n === 2 && !kpPilha(blocos.slice(i, i + 1 + n)) }, ...r]; }
     return memo[i] = m;
   };
   return f(0);
 }
+function kpLegenda(bs, pos) {                        // só o que existe no slide
+  const tem = f => bs.some(b => b.l.some(r => f(r, b.meta))), it = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+  return (tem(r => r.dias > 0) ? it("#2f6fc4", "dias até a meta") : "") + (tem((r, m) => r.dias > m) ? it("#d9482b", "dias além da meta") : "") +
+    (tem(r => r.st === "and") ? it("repeating-linear-gradient(135deg,#2f6fc4 0 3px,#dbe7f8 3px 7px)", `listrado: ainda em andamento, contado até ${fmtFull(pos)}`) : "");
+}
+function kpGlossario(L) {                             // TAG e nome de quem aparece nos slides, por cidade; o que não cabe continua em outro slide
+  const cid = {}, pg = [[]], H = 632, L1 = 52, G = 22, C = 90; let y = 0;
+  L.forEach(e => (cid[kpCidade(e)] ||= []).push(e));
+  Object.keys(cid).sort((a, b) => cid[b].length - cid[a].length || a.localeCompare(b, "pt-BR")).forEach(c => {
+    let l = cid[c].sort((a, b) => kpTag(a).localeCompare(kpTag(b))), cont = false;
+    while (l.length) {
+      let n = Math.floor((H - y - (y ? 22 : 0) - C + G) / (L1 + G));   // linhas que cabem no que sobrou do slide
+      if (n < 1) { pg.push([]); y = 0; continue; }
+      n = Math.min(n, Math.ceil(l.length / 4)); pg[pg.length - 1].push([c + (cont ? " (continuação)" : ""), l.slice(0, n * 4)]);
+      y += (y ? 22 : 0) + C + n * (L1 + G) - G; l = l.slice(n * 4); cont = true;
+    }
+  });
+  const z = n => n.length > 34 ? 13 : n.length > 29 ? 15 : 17;
+  return pg.filter(x => x.length).map(x => `<div class="gl">${x.map(([c, l]) => `<div class="cd"><h2>${esc(c)}</h2><div class="g">${l.map(e => `<div class="i"><b>${esc(kpTag(e))}</b><span style="font-size:${z(kpNome(e))}px">${esc(kpNome(e))}</span></div>`).join("")}</div></div>`).join("")}</div>`);
+}
 function kpSlides() {
   const pos = kpHoje(), S = [], topo = (t, s) => `<div class="topo"><div><h1>${esc(t)}</h1><div class="s">${esc(s)}</div></div><img src="${BLUE_LOGO}" alt=""></div>`;
   S.push(`<section class="kp-sl capa"><div class="q"><div class="o"></div><img class="lg" src="${BLUE_LOGO}" alt=""><div class="t"><b>KPI</b><div>Incorporação</div><p>Tempo de cada etapa, do projeto à aprovação bancária</p><p>Posição em ${fmtFull(pos)}</p></div></div></section>`);
+  const cef = kpLista().filter(x => !kpCefMotivo(x.e, pos)), noSlide = new Set([...KP_ETAPAS.flatMap(et => kpLinhas(et, pos)), ...cef].map(x => x.id));
+  kpGlossario(kpLista().filter(x => noSlide.has(x.id)).map(x => x.e)).forEach(g => S.push(`<section class="kp-sl">${topo("Empreendimentos", "As siglas usadas nos próximos slides.")}${g}</section>`));
   KP_ETAPAS.forEach((et, i) => {
     const porCid = {}; kpLinhas(et, pos).forEach(r => (porCid[kpCidade(r.e)] ||= []).push(r));
     const cids = Object.keys(porCid).sort((a, b) => porCid[b].length - porCid[a].length || a.localeCompare(b, "pt-BR")); if (!cids.length) return;
@@ -430,13 +461,13 @@ function kpSlides() {
     const blocos = cids.flatMap(c => { const n = Math.ceil(porCid[c].length / KP_MAX); return Array.from({ length: n }, (_, k) => ({ cid: c, meta: porCid[c].meta, l: porCid[c].slice(k * KP_MAX, (k + 1) * KP_MAX), parte: n > 1 ? `(${k + 1} de ${n})` : "" })); });
     kpPaginas(blocos).forEach(p => {
       const L = kpNotas(et, [p.esq, ...p.dir], porCid), Hc = p.faixa && L.length ? 588 - 122 : 588, passo = (b, H) => Math.max(28, Math.min(45, (H - kpAltura(b, 0)) / b.l.length)), hd = p.faixa ? (Hc - 22) / 2 : 588 - 22 - 150;
-      const card = (b, w, H, cl) => `<div class="cd ${cl}"><h2>${esc(b.cid)} <small>${b.parte}</small></h2>${kpGrafico(b, w, passo(b, H))}</div>`;
+      const card = (b, w, H, cl) => `<div class="cd ${cl}"><h2>${esc(b.cid)} <small>${b.parte}</small></h2>${kpGrafico(b, w, p.pilha || passo(b, H))}</div>`, bs = [p.esq, ...p.dir];
       const nt = !L.length ? "" : `<div class="cd nt"${p.faixa ? ` style="flex:none;height:100px;margin-top:22px;padding:12px 26px"` : ""}>${p.faixa ? "" : "<h2>Notas</h2>"}<ul>${L.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
-      S.push(`<section class="kp-sl">${topo(kpTitulo(et, p.esq.cid, porCid[p.esq.cid]), et.desc)}<div class="corpo" ${p.faixa ? `style="height:${Hc}px"` : ""}>${!nt && !p.dir.length ? card(p.esq, 1232, Hc, "t") : `${card(p.esq, 736, Hc, "g")}<div class="dir">${p.dir.map(b => card(b, 420, hd, "")).join("")}${p.faixa ? "" : nt}</div>`}</div>${p.faixa ? nt : ""}
-        <div class="leg"><span><i style="background:#2f6fc4"></i>dias até a meta</span><span><i style="background:#d9482b"></i>dias além da meta</span><span><i style="background:repeating-linear-gradient(135deg,#2f6fc4 0 3px,#dbe7f8 3px 7px)"></i>listrado: ainda em andamento, contado até ${fmtFull(pos)}</span><span>${p.dir.length ? "Cada cidade tem a sua escala" : ""}</span></div></section>`);
+      S.push(`<section class="kp-sl">${topo(kpTitulo(et, p.esq.cid, porCid[p.esq.cid]), et.desc)}<div class="corpo" ${p.faixa ? `style="height:${Hc}px"` : ""}>${p.pilha ? `<div class="pl">${bs.map(b => card(b, nt ? 736 : 1232, 0, "")).join("")}</div>${nt ? `<div class="dir">${nt}</div>` : ""}` : !nt && !p.dir.length ? card(p.esq, 1232, Hc, "t") : `${card(p.esq, 736, Hc, "g")}<div class="dir">${p.dir.map(b => card(b, 420, hd, "")).join("")}${p.faixa ? "" : nt}</div>`}</div>${p.faixa ? nt : ""}
+        <div class="leg">${kpLegenda(bs, pos)}<span>${p.dir.length ? "Cada cidade tem a sua escala" : ""}</span></div></section>`);
     });
   });
-  const cef = kpLinhas(KP_ETAPAS[5], pos).filter(r => r.st === "and"), cd = (db.kpi || {}).cefDias || KP_CEF_DIAS;
+  const cd = (db.kpi || {}).cefDias || KP_CEF_DIAS;
   for (let i = 0; i < cef.length; i += 7) S.push(`<section class="kp-sl">${topo("Aprovações na CEF: em que etapa está cada empreendimento", `Prazo médio de cada análise em dias úteis. Posição em ${fmtFull(pos)}.`)}<table><tr><th></th>${KP_CEF.map((x, j) => `<th>${x}<small>${cd[j]} dias úteis</small></th>`).join("")}</tr>${cef.slice(i, i + 7).map(r => `<tr><td class="n">${esc(kpTag(r.e))}<small>${esc(kpNome(r.e))}</small></td>${KP_CEF.map((_, j) => { const c = kpCef(r.e, j), t = [c.p && (c.a ? `Pedido em: ${fmtFull(c.p)}` : `Pedido em ${fmtFull(c.p)}<br>e está em andamento`), c.a && `Atendido em: ${fmtFull(c.a)}`].filter(Boolean).join("<br>");
     return `<td class="c${c.s}">${["não iniciado", "em análise", "✓ aprovado"][c.s]}${t ? `<small>${t}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</table></section>`);
   return S;

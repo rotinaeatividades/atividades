@@ -40,3 +40,4 @@
   .kp-ctl button { background: none; border: 0; color: #fff; font: inherit; font-size: 16px; padding: 3px 9px; cursor: pointer; }
   .kp-ficha td small { white-space: nowrap; }
   .kp-regra { line-height: 1.55; } .kp-sit { margin-top: 6px; } .kp-sit.s { color: #7fd6a8; } .kp-sit.n { color: #f3c46b; }
+  .kp-main .kp-h3c { display: flex; align-items: center; gap: 18px; } .kp-h3c label { font-weight: 400; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
