@@ -1,3 +1,91 @@
+/* ---------- 📐 Porcentagem de preenchimento (V1.00.51) ----------
+   mdProgresso só lê o memorial (nunca grava). Cada aba: { tot, ok, pct, falta: [nomes] }; a geral é a média das abas que se aplicam.
+   Não conta: o que é opcional, o que é montado sozinho (⚙, [[PONTOS]]), o que não aparece em nenhum documento e a aba marcada "Não se aplica" (m.naoAplica[aba]). */
+const MD_ABAS_NA = ["pontos", "excl", "caixa", "infra"];      // abas que podem ser marcadas "Não se aplica"
+function mdNaoAplica(m, aba) { return MD_ABAS_NA.includes(aba) && !!(m.naoAplica || {})[aba]; }
+function mdPct(ok, tot) { return !tot ? 0 : ok === tot ? 100 : Math.min(99, Math.round(ok / tot * 100)); }      // 100% só quando não falta nada
+function mdProgresso(k) {
+  const m = db.memoriais[k], tem = v => !!String(v == null ? "" : v).trim(), abas = {};
+  const sai = (x, docs) => docs.some(d => mdDocsOk(x, d)), linha = l => (l || []).some(tem);
+  const conta = {
+    dados: c => {
+      c("Incorporação (cabeçalho)", tem((m.cab || {}).incorp)); c("Arquitetura · paisagismo · interiores", tem((m.cab || {}).proj));
+      (m.dados || []).filter(d => tem(d.r) || tem(d.v)).forEach(d => c(d.r || "Linha sem rótulo", tem(d.v)));
+    },
+    amb: c => {
+      const todos = MD_DOCS.map(x => x[0]);
+      if (!(m.ambientes || []).length) c("Nenhum ambiente cadastrado", false);
+      (m.ambientes || []).filter(a => sai(a, todos)).forEach(a => {
+        if (!(a.itens || []).length) c(`${mdAmbNome(a)} (sem itens)`, false);
+        (a.itens || []).filter(it => sai(it, todos)).forEach(it => c(`${mdAmbNome(a)} – ${it.item}`, tem(mdTexto(it))));
+      });
+    },
+    sis: c => {
+      const so = t => String(t || "").split("\n").filter(l => tem(l) && !/^\s*#/.test(l) && l.trim() !== "[[PONTOS]]").join("");
+      const caps = (m.estrutura || []).filter(e => e.tipo === "cap" && sai(e, ["obra", "com"]));
+      if (!caps.length) c("Nenhum capítulo", false);
+      caps.forEach(e => { if (/\[\[PONTOS\]\]/.test(e.texto || "") && !so(e.texto)) return; c(e.titulo || "Capítulo sem título", !!so(e.texto) || (!mdDocsOk(e, "obra") && !!so(e.curto))); });
+    },
+    pontos: c => {                            // célula vazia vale 0; a linha só falta quando está toda vazia
+      const ls = ((m.pontos || {}).linhas || []).filter(linha);
+      if (!ls.length) c("Nenhum ponto informado", false);
+      ls.forEach(l => c(l[0] || "Linha sem ambiente", linha(l.slice(1))));
+    },
+    excl: c => {
+      const x = m.excl || {}, est = m.estrutura || [], ls = (x.listas || []).filter(l => tem(l.grupo) || linha(l.itens));
+      if (est.some(e => e.tipo === "excl")) {
+        c("Texto de abertura", tem(x.intro)); c("Texto de fechamento", tem(x.fecho));
+        if (!ls.length) c("Itens que não serão fornecidos", false);
+        ls.forEach(l => c(`Exclusões: ${l.grupo || "grupo sem nome"}`, linha(l.itens)));
+      }
+      c("Informações relevantes", tem(m.info));
+    },
+    caixa: c => {
+      const id = mdIdentFinal(m, k);
+      [["proponente", "Proponente"], ["construtora", "Construtora"], ["empreendimento", "Empreendimento"], ["endereco", "Endereço"], ["cidade", "Cidade"]].forEach(([q, t]) => c(t, tem(id[q])));
+      ((m.caixa || {}).secoes || []).forEach(s => (s.blocos || []).forEach(b => {
+        if (b.tipo === "tabela") c(b.titulo || `${s.titulo} (tabela)`, (b.linhas || []).some(linha));
+        else if (b.tipo === "texto") c(`${s.titulo} (texto)`, tem(b.texto));
+      }));
+    },
+    infra: c => {
+      const its = (m.infra || []).filter(x => x.t === "item");
+      if (!its.length) c("Nenhum item", false);
+      its.forEach(x => c(x.titulo || "Item sem título", tem(x.texto)));
+    }
+  };
+  MD_ABAS.forEach(([id]) => {
+    const r = { tot: 0, ok: 0, falta: [], na: mdNaoAplica(m, id) };
+    if (!r.na) conta[id]((nome, ok) => { r.tot++; if (ok) r.ok++; else r.falta.push(nome); });
+    r.pct = mdPct(r.ok, r.tot); abas[id] = r;
+  });
+  const valem = Object.values(abas).filter(r => !r.na), media = Math.round(valem.reduce((s, r) => s + r.pct, 0) / valem.length);
+  return { abas, pct: valem.every(r => r.ok === r.tot) ? 100 : Math.min(99, media) };
+}
+function mdPctClasse(p) { return p === 100 ? "cheio" : ""; }
+function mdFaltaTxt(r) { return r.falta.length ? `Falta: ${r.falta.slice(0, 15).join(" · ")}${r.falta.length > 15 ? ` · e mais ${r.falta.length - 15}` : ""}` : "Tudo preenchido"; }
+function mdAbaPctHtml(r) { return r.na ? `<small class="na" title="Não se aplica: não conta na porcentagem">n/a</small>` : `<small class="${mdPctClasse(r.pct)}" title="${esc(`${r.ok} de ${r.tot} preenchidos. ${mdFaltaTxt(r)}`)}">${r.pct}%</small>`; }
+function mdGeralHtml(pr) {
+  const l = MD_ABAS.map(([id, t]) => `${t}: ${pr.abas[id].na ? "não se aplica" : pr.abas[id].pct + "%"}`).join("\n");
+  return `<span class="md-pct" title="${esc("Média das abas que se aplicam:\n" + l)}"><b class="${mdPctClasse(pr.pct)}">${pr.pct}%</b><span class="br-bar"><i style="width:${pr.pct}%"></i></span></span>`;
+}
+function mdLinhaPctHtml(r) {
+  return r.na ? `<span class="md-falta">Esta aba não se aplica a este empreendimento e não conta na porcentagem. O que está escrito nela continua guardado.</span>`
+    : `<span class="br-bar"><i style="width:${r.pct}%"></i></span><b class="${mdPctClasse(r.pct)}">${r.pct}%</b><span>${r.ok} de ${r.tot} preenchidos</span><span class="md-falta" title="${esc(mdFaltaTxt(r))}">${r.falta.length ? esc(mdFaltaTxt(r)) : "✓ Tudo preenchido"}</span>`;
+}
+function mdOpcaoTxt(p) {
+  const x = (db.memoriais || {})[p], s = siglaDe(p);
+  return (s && s !== p ? s + " · " + p : p) + (x ? ` · ${mdProgresso(p).pct}% · ${x.rev == null ? "minuta" : "R" + rev2(x.rev)}` : " · sem memorial");
+}
+// campos que gravam sem redesenhar a tela: troca só os números (o cursor não sai do lugar)
+function mdAtualizarPct() {
+  if (document.getElementById("mdOv").hidden || !document.getElementById("mdLinhaPct") || !(db.memoriais || {})[mdSel]) return;
+  const pr = mdProgresso(mdSel);
+  document.getElementById("mdGeral").innerHTML = mdGeralHtml(pr);
+  document.getElementById("mdLinhaPct").innerHTML = mdLinhaPctHtml(pr.abas[mdAba]);
+  document.querySelectorAll("#mdMain .md-tab").forEach(b => { b.querySelector(".md-tpct").innerHTML = mdAbaPctHtml(pr.abas[b.dataset.aba]); });
+  const op = document.getElementById("mdEmpSel").selectedOptions[0]; if (op) op.textContent = mdOpcaoTxt(mdSel);
+}
 /* ---------- 📐 Tela do memorial ---------- */
 function mdLista() { return [...new Set([...allProjects(), ...Object.keys(db.memoriais || {})])].filter(p => tagOpc(p).br || (db.memoriais || {})[p] || p === mdSel).sort((a, b) => norm(a).localeCompare(norm(b))); }
 function abrirMemorial(k) {
@@ -31,7 +119,7 @@ function renderMd() {
     <label class="md-emp"><span>Empreendimento</span>
       <span class="md-emp-l">${bibOn ? "" : `<span class="dot" style="background:${colorOf(mdSel)}"></span>`}<select id="mdEmpSel" title="Escolha o empreendimento">
         ${bibOn ? `<option value="__bib" selected>— escolha —</option>` : ""}
-        ${mdLista().map(p => { const x = ms[p]; return `<option value="${esc(p)}" ${mdSel === p ? "selected" : ""}>${esc(siglaDe(p) && siglaDe(p) !== p ? siglaDe(p) + " · " + p : p)}${x ? " · " + (x.rev == null ? "minuta" : "R" + rev2(x.rev)) : " · sem memorial"}</option>`; }).join("")}
+        ${mdLista().map(p => `<option value="${esc(p)}" ${mdSel === p ? "selected" : ""}>${esc(mdOpcaoTxt(p))}</option>`).join("")}
       </select></span></label>
     <div class="md-side-bts"><button class="btn md-bibbtn ${bibOn ? "on" : ""}" data-k="__bib" title="Acabamentos, 🏷 marcas e textos padrão (vale para todos os empreendimentos)">📚 Biblioteca</button>
       <button class="btn" data-a="juntaremp" title="Juntar dois empreendimentos que são o mesmo (ex.: um criado pela importação do memorial)">🔗 Juntar</button></div>
@@ -49,8 +137,8 @@ function renderMd() {
         <p><b>Importar do Word:</b> lê o memorial geral (o da construtora) e já monta os ambientes, os acabamentos e a 📚 biblioteca. Também lê o memorial da Caixa e o de Infraestrutura (um de cada vez). Nada é gravado antes da sua conferência.<br><b>Copiar:</b> traz tudo de outro empreendimento para você ajustar.<br><b>Modelo padrão:</b> capítulos e textos padrão, sem ambientes.</p></div>`;
     return;
   }
-  const minuta = mdMinuta(m), u = mdUltimoDesfazer && mdUltimoDesfazer.k === mdSel ? mdUltimoDesfazer : null;
-  main.innerHTML = `<div class="br-head"><span class="proj" style="--c:${colorOf(mdSel)}">${esc(mdSel)}</span><h2>Memorial</h2>
+  const pr = mdProgresso(mdSel), minuta = mdMinuta(m), u = mdUltimoDesfazer && mdUltimoDesfazer.k === mdSel ? mdUltimoDesfazer : null;
+  main.innerHTML = `<div class="br-head"><span class="proj" style="--c:${colorOf(mdSel)}">${esc(mdSel)}</span><h2>Memorial</h2><span id="mdGeral">${mdGeralHtml(pr)}</span>
       <span class="br-revchip ${minuta ? "minuta" : ""}" title="${esc(mdRevTxt(m))}${minuta ? ". Os documentos saem com a marca MINUTA até você emitir uma revisão." : ""}">${minuta ? "📝 Minuta" : REV_SVG + " Rev. " + rev2(m.rev)}</span><span class="spacer"></span>
       <button class="btn" data-a="importar" title="Ler um memorial do Word (.docx): geral, Caixa ou Infraestrutura">⬆ Importar</button>
       <button class="btn" data-a="emitir" title="Registrar uma nova revisão (tira a marca MINUTA dos documentos)">🔁 Revisão</button>
@@ -60,7 +148,8 @@ function renderMd() {
           <button data-g="com">🏷 Comercial (Word)</button><button data-g="compdf">🖨 Comercial (PDF)</button></span></span>
       <button class="btn" id="mdFechar">Fechar</button></div>
     ${u ? `<div class="fx-undo md-undo">Última importação: <b>${new Date(u.em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</b> — ${esc(u.resumo || "")} <button class="btn mini" data-a="desfazer">↩ Desfazer esta importação</button></div>` : ""}
-    <div class="md-tabs">${MD_ABAS.map(([id, t]) => `<button class="md-tab ${mdAba === id ? "on" : ""}" data-aba="${id}">${t}</button>`).join("")}</div>
+    <div class="md-tabs">${MD_ABAS.map(([id, t]) => `<button class="md-tab ${mdAba === id ? "on" : ""}" data-aba="${id}">${t}<span class="md-tpct">${mdAbaPctHtml(pr.abas[id])}</span></button>`).join("")}</div>
+    <div class="md-prog"><div id="mdLinhaPct">${mdLinhaPctHtml(pr.abas[mdAba])}</div>${MD_ABAS_NA.includes(mdAba) ? `<label title="Marque se este empreendimento não tem esta parte. Ela deixa de contar na porcentagem; nada é apagado e os documentos não mudam."><input type="checkbox" id="mdNA" ${pr.abas[mdAba].na ? "checked" : ""}> Não se aplica</label>` : ""}</div>
     ${av.length ? `<div class="md-av"><b>⚠ ${av.length} aviso(s) de conferência:</b> ${av.slice(0, 3).map(x => x.amb ? `<a data-amb="${esc(x.amb)}">${esc(x.t)}</a>` : esc(x.t)).join(" · ")}${av.length > 3 ? ` <details><summary>ver todos</summary>${av.slice(3).map(x => `<div>${x.amb ? `<a data-amb="${esc(x.amb)}">${esc(x.t)}</a>` : esc(x.t)}</div>`).join("")}</details>` : ""}</div>` : ""}
     <div id="mdAbaCorpo"></div>`;
   const corpo = document.getElementById("mdAbaCorpo");

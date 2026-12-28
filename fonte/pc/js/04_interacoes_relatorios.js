@@ -72,7 +72,10 @@ cal.addEventListener("click", e => {
   if (e.target.closest("textarea, input, .done-sep, .grp-h")) return;      // clicar no texto em edição só posiciona o cursor
   const wb = e.target.closest(".wbtn");
   if (wb) {
-    if (modoPainel()) view.ladoPainel = Math.max(250, Math.min(420, (view.ladoPainel || 330) - 20 * wb.dataset.w));
+    if (modoPainel()) {
+      if (view.ladoDir) view.ladoDir = limiteDir(larguraDir() - 20 * wb.dataset.w);
+      view.ladoPainel = Math.max(250, Math.min(420, (view.ladoPainel || 330) - 20 * wb.dataset.w));
+    }
     else if (modo3()) view.largura3 = Math.max(1, Math.min(6, Math.round(((view.largura3 || 2.4) + 0.4 * wb.dataset.w) * 10) / 10));
     else view.largura = Math.max(1.6, Math.min(7, Math.round(((view.largura || 3.6) + 0.4 * wb.dataset.w) * 10) / 10));
     saveView(); render(); return;
@@ -86,6 +89,34 @@ cal.addEventListener("click", e => {
   }
 });
 side.addEventListener("click", e => { handleItemClick(e); });
+
+/* ---------- Divisória do painel (V1.00.51): arrastar com o mouse muda a largura da coluna da direita ----------
+   Fica só neste computador (view.ladoDir). Sem ela, a direita tem a mesma largura da esquerda (view.ladoPainel). */
+const PAINEL_DIR_MIN = 250, PAINEL_DIA_MIN = 400;      // os mesmos números do CSS (--dir)
+function larguraPainel() {
+  const lado = view.ladoPainel || 330;
+  document.body.style.setProperty("--lado", lado + "px");
+  document.body.style.setProperty("--ladoD", (view.ladoDir || lado) + "px");
+}
+function larguraDir() { return document.getElementById("rdCol").getBoundingClientRect().width; }
+function limiteDir(w) { return Math.round(Math.max(PAINEL_DIR_MIN, Math.min(innerWidth - (view.ladoPainel || 330) - PAINEL_DIA_MIN, w))); }
+(() => {
+  const div = document.getElementById("divDir");
+  let ini = null;                                        // { x, w, moveu } enquanto o botão está apertado
+  div.addEventListener("mousedown", e => e.preventDefault());        // não seleciona texto nem fecha uma edição aberta
+  div.addEventListener("pointerdown", e => { if (e.button) return; ini = { x: e.clientX, w: larguraDir(), moveu: false }; div.setPointerCapture(e.pointerId); });
+  div.addEventListener("pointermove", e => {
+    if (!ini) return;
+    const d = ini.x - e.clientX;
+    if (!ini.moveu && Math.abs(d) < 3) return;           // um clique parado não muda nada
+    ini.moveu = true; document.body.classList.add("arrastando-div");
+    view.ladoDir = limiteDir(ini.w + d); larguraPainel();
+  });
+  const soltar = () => { if (ini && ini.moveu) saveView(); ini = null; document.body.classList.remove("arrastando-div"); };
+  div.addEventListener("pointerup", soltar);
+  div.addEventListener("pointercancel", soltar);
+  div.addEventListener("dblclick", () => { delete view.ladoDir; saveView(); larguraPainel(); });
+})();
 
 function autoGrow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
 function makeEditor(value, placeholder) {

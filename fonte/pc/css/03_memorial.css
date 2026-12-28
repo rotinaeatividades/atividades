@@ -17,6 +17,15 @@
   .md-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); padding: 7px 10px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
   .md-tab:hover { color: var(--text); }
   .md-tab.on { color: var(--text); border-bottom-color: var(--today); font-weight: 600; }
+  /* V1.00.51: porcentagem de preenchimento */
+  .md-tab .md-tpct { display: block; line-height: 1.2; }      /* embaixo do nome: as 7 abas cabem numa linha no notebook */
+  .md-tab small { font-size: 11px; font-weight: 400; color: #e5c07b; } .md-tab small.na { color: var(--muted); opacity: .8; }
+  .md-tab small.cheio, .md-pct b.cheio, .md-prog b.cheio { color: var(--done); }
+  .md-pct { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; } .md-pct b { color: #e5c07b; }
+  .md-prog { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+  #mdLinhaPct { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; } #mdLinhaPct b:not(.cheio) { color: #e5c07b; }
+  .md-prog .br-bar { flex: none; } .md-falta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .md-prog label { flex: none; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text); }
   .md-av { background: #2b2213; border: 1px solid #6b5220; color: #f3c46b; border-radius: 8px; padding: 7px 11px; font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
   .md-av a { color: #f3c46b; text-decoration: underline dotted; cursor: pointer; }
   .md-av details { display: inline; } .md-av summary { display: inline; cursor: pointer; text-decoration: underline; }

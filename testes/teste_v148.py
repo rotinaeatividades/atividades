@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: erros.append(str(e))); pg.on("dialog", lambda x: x.accept())
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); resetUndo(); document.getElementById('overlay').hidden = true; view.modo = 'painel'; render(); setStatus('ok', 'Salvo às 21:37'); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.50", "PC mostra V1.00.50")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.51", "PC mostra V1.00.51")
 
     ok(pg.evaluate("document.querySelector('.topbar').getBoundingClientRect().top") == 0 and not pg.evaluate("[...document.body.childNodes].some(n => n.nodeType === 3 && n.data.includes('{'))"), "Nenhum código solto aparece na tela")
 

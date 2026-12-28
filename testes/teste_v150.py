@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: erros.append(str(e))); pg.on("dialog", lambda x: x.accept())
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("() => { db = normalizeDb({ atividades: [], cores: { 'Residencial Alfa': '#2e7df3' } }); document.getElementById('overlay').hidden = true; render(); }")
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.50", "PC mostra V1.00.50")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.51", "PC mostra V1.00.51")
     def cen(n): pg.evaluate(CEN, n); r = pg.evaluate(LER); return [s for s in r if s["h"].startswith("Projeto arq")], [s for s in r if s["h"] == "Empreendimentos"], [x["t"] for s in r for x in s["q"] if x["fora"]]
     def foto(nome, i): pg.evaluate("kpApresentar()"); [pg.keyboard.press("ArrowRight") for _ in range(i)]; pg.wait_for_timeout(100); pg.screenshot(path=f"{OUT}/{nome}.png"); pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
 

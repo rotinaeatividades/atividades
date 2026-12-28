@@ -126,7 +126,7 @@ function mdGarantir(m) {         // memoriais antigos/importados: completa o que
 function mdSalvar(k, semRender) {
   const m = (db.memoriais || {})[k]; if (m) m.upd = new Date().toISOString();
   persist({ semDesfazer: true });
-  if (!semRender) renderMd();
+  if (!semRender) renderMd(); else mdAtualizarPct();
 }
 // onde um acabamento da biblioteca é usado
 function mdUso(cod) {

@@ -38,7 +38,7 @@ function render() {
   // dia de hoje bem mais largo (ajustável no cabeçalho do dia), fins de semana estreitos
   const m3 = modo3(), mp = modoPainel();
   document.body.classList.toggle("painel", mp);
-  document.body.style.setProperty("--lado", (view.ladoPainel || 330) + "px");
+  larguraPainel();
   let cols;
   if (mp) cols = [1];
   else if (m3) cols = [1, view.largura3 || 2.4, 1];

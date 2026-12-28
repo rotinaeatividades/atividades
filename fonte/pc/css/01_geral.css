@@ -77,7 +77,15 @@
   aside .sub { color: var(--muted); font-size: 12px; margin: 0 4px 10px; line-height: 1.4; }
 
   /* ---------- Painel principal (V1.00.35): ⏳ Aguardando | Hoje | Pagamentos, entregas e marcos ---------- */
-  body.painel .layout { grid-template-columns: var(--lado, 330px) minmax(0, 1fr) var(--lado, 330px); align-items: start; }
+  /* V1.00.51: a coluna da direita tem largura própria (--ladoD), sempre deixando pelo menos 400px para o dia (PAINEL_DIR_MIN e PAINEL_DIA_MIN no js/04) */
+  body.painel { --dir: max(250px, min(var(--ladoD, 330px), calc(100vw - var(--lado, 330px) - 400px))); }
+  body.painel .layout { grid-template-columns: var(--lado, 330px) minmax(0, 1fr) var(--dir); align-items: start; }
+  #divDir { display: none; }
+  body.painel #divDir { display: block; position: fixed; z-index: 4; top: 50px; bottom: 0; right: calc(var(--dir) - 7px); width: 10px; cursor: col-resize; touch-action: none; }
+  #divDir::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 4px; border-radius: 2px; background: var(--today); opacity: 0; transition: opacity .12s; }
+  #divDir:hover::after, body.arrastando-div #divDir::after { opacity: .85; }
+  body.arrastando-div #dica { display: none; }
+  body.arrastando-div { cursor: col-resize; user-select: none; }
   /* V1.00.36: sem barras de rolagem no painel (rola com a rodinha do mouse) */
   html:has(body.painel), body.painel .pcol { scrollbar-width: none; }
   body.painel::-webkit-scrollbar, body.painel .pcol::-webkit-scrollbar, html:has(body.painel)::-webkit-scrollbar { display: none; }
@@ -96,6 +104,7 @@
   body.painel .pcol { display: block; position: sticky; top: 50px; max-height: calc(100vh - 50px); overflow-y: auto; padding: 6px 8px 14px; }
   .pcol h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .5px; margin: 4px 2px 6px; color: var(--head-text);
     display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap; }
+  .pcol h2 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .pcol h2 > span:last-child { flex: none; }      /* coluna estreita: corta o título, nunca o total */
   .pcol h2 .cnt { background: var(--badge); border-radius: 9px; padding: 0 7px; font-size: 11px; color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 600; }
   .pcol h2 .cnt.r { background: var(--late); color: #fff; }
   .pcol .pbox { background: #111a26; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; overflow: hidden; }

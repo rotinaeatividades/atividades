@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.on("dialog", lambda d: d.dismiss())
     pg.goto(PC); pg.wait_for_timeout(600)
     pg.evaluate("d => { db = normalizeDb(d); rollover(); document.getElementById('overlay').hidden = true; view.modo = 'painel'; render(); }", DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.50", "PC mostra V1.00.50")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.51", "PC mostra V1.00.51")
     I = pg.evaluate("() => Object.fromEntries(db.atividades.map(a => [a.titulo, a.id]))")
 
     print("--- 2) barrinha de ícones na 1ª linha do ⏳ Aguardando (painel, 1366x768)")
