@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg = ctx.new_page(); erros = []
     pg.on("pageerror", lambda e: erros.append(str(e))); pg.on("dialog", lambda x: x.accept())
     pg.goto(PC); pg.wait_for_timeout(600); pg.evaluate(DB)
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.51", "PC mostra V1.00.51")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.52", "PC mostra V1.00.52")
     larg = lambda: [round(pg.locator(s).bounding_box()["width"]) for s in ("#agCol", "main", "#rdCol")]
     def arrasta(dx, passos=5):
         x = pg.viewport_size["width"] - larg()[2]

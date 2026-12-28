@@ -73,7 +73,8 @@ cal.addEventListener("click", e => {
   const wb = e.target.closest(".wbtn");
   if (wb) {
     if (modoPainel()) {
-      if (view.ladoDir) view.ladoDir = limiteDir(larguraDir() - 20 * wb.dataset.w);
+      const nova = PAINEL_LADOS.map(l => view[l.chave] ? limiteLado(l, larguraLado(l) - 20 * wb.dataset.w) : 0);      // mede os dois lados antes de mudar
+      PAINEL_LADOS.forEach((l, i) => { if (nova[i]) view[l.chave] = nova[i]; });
       view.ladoPainel = Math.max(250, Math.min(420, (view.ladoPainel || 330) - 20 * wb.dataset.w));
     }
     else if (modo3()) view.largura3 = Math.max(1, Math.min(6, Math.round(((view.largura3 || 2.4) + 0.4 * wb.dataset.w) * 10) / 10));
@@ -90,33 +91,41 @@ cal.addEventListener("click", e => {
 });
 side.addEventListener("click", e => { handleItemClick(e); });
 
-/* ---------- Divisória do painel (V1.00.51): arrastar com o mouse muda a largura da coluna da direita ----------
-   Fica só neste computador (view.ladoDir). Sem ela, a direita tem a mesma largura da esquerda (view.ladoPainel). */
-const PAINEL_DIR_MIN = 250, PAINEL_DIA_MIN = 400;      // os mesmos números do CSS (--dir)
+/* ---------- Divisórias do painel (V1.00.51 direita, V1.00.52 esquerda): arrastar com o mouse muda a largura da coluna daquele lado ----------
+   Fica só neste computador (view.ladoEsq, view.ladoDir). O lado que nunca foi arrastado usa a largura dos botões − / + (view.ladoPainel). */
+const PAINEL_LADO_MIN = 250, PAINEL_DIA_MIN = 400;      // os mesmos números do CSS (--esq, --dir)
+const PAINEL_LADOS = [{ chave: "ladoEsq", col: "agCol", div: "divEsq", sinal: 1 }, { chave: "ladoDir", col: "rdCol", div: "divDir", sinal: -1 }];
 function larguraPainel() {
   const lado = view.ladoPainel || 330;
-  document.body.style.setProperty("--lado", lado + "px");
+  document.body.style.setProperty("--ladoE", (view.ladoEsq || lado) + "px");
   document.body.style.setProperty("--ladoD", (view.ladoDir || lado) + "px");
 }
-function larguraDir() { return document.getElementById("rdCol").getBoundingClientRect().width; }
-function limiteDir(w) { return Math.round(Math.max(PAINEL_DIR_MIN, Math.min(innerWidth - (view.ladoPainel || 330) - PAINEL_DIA_MIN, w))); }
-(() => {
-  const div = document.getElementById("divDir");
+function larguraLado(l) { return document.getElementById(l.col).getBoundingClientRect().width; }
+function limiteLado(l, w) {
+  const outro = larguraLado(PAINEL_LADOS.find(x => x !== l));
+  return Math.round(Math.max(PAINEL_LADO_MIN, Math.min(innerWidth - outro - PAINEL_DIA_MIN, w)));
+}
+PAINEL_LADOS.forEach(l => {
+  const div = document.getElementById(l.div), outro = PAINEL_LADOS.find(x => x !== l);
   let ini = null;                                        // { x, w, moveu } enquanto o botão está apertado
   div.addEventListener("mousedown", e => e.preventDefault());        // não seleciona texto nem fecha uma edição aberta
-  div.addEventListener("pointerdown", e => { if (e.button) return; ini = { x: e.clientX, w: larguraDir(), moveu: false }; div.setPointerCapture(e.pointerId); });
+  div.addEventListener("pointerdown", e => { if (e.button) return; ini = { x: e.clientX, w: larguraLado(l), moveu: false }; div.setPointerCapture(e.pointerId); });
   div.addEventListener("pointermove", e => {
     if (!ini) return;
-    const d = ini.x - e.clientX;
-    if (!ini.moveu && Math.abs(d) < 3) return;           // um clique parado não muda nada
-    ini.moveu = true; document.body.classList.add("arrastando-div");
-    view.ladoDir = limiteDir(ini.w + d); larguraPainel();
+    const d = (e.clientX - ini.x) * l.sinal;
+    if (!ini.moveu) {
+      if (Math.abs(d) < 3) return;                       // um clique parado não muda nada
+      ini.moveu = true; document.body.classList.add("arrastando-div"); div.classList.add("on");
+      const w = Math.round(larguraLado(outro));          // o outro lado estava espremido (janela menor)? fica como está na tela
+      if (w < (view[outro.chave] || view.ladoPainel || 330)) view[outro.chave] = w;
+    }
+    view[l.chave] = limiteLado(l, ini.w + d); larguraPainel();
   });
-  const soltar = () => { if (ini && ini.moveu) saveView(); ini = null; document.body.classList.remove("arrastando-div"); };
+  const soltar = () => { if (ini && ini.moveu) saveView(); ini = null; document.body.classList.remove("arrastando-div"); div.classList.remove("on"); };
   div.addEventListener("pointerup", soltar);
   div.addEventListener("pointercancel", soltar);
-  div.addEventListener("dblclick", () => { delete view.ladoDir; saveView(); larguraPainel(); });
-})();
+  div.addEventListener("dblclick", () => { delete view[l.chave]; saveView(); larguraPainel(); });
+});
 
 function autoGrow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
 function makeEditor(value, placeholder) {

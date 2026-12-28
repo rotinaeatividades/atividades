@@ -77,14 +77,16 @@
   aside .sub { color: var(--muted); font-size: 12px; margin: 0 4px 10px; line-height: 1.4; }
 
   /* ---------- Painel principal (V1.00.35): ⏳ Aguardando | Hoje | Pagamentos, entregas e marcos ---------- */
-  /* V1.00.51: a coluna da direita tem largura própria (--ladoD), sempre deixando pelo menos 400px para o dia (PAINEL_DIR_MIN e PAINEL_DIA_MIN no js/04) */
-  body.painel { --dir: max(250px, min(var(--ladoD, 330px), calc(100vw - var(--lado, 330px) - 400px))); }
-  body.painel .layout { grid-template-columns: var(--lado, 330px) minmax(0, 1fr) var(--dir); align-items: start; }
-  #divDir { display: none; }
-  body.painel #divDir { display: block; position: fixed; z-index: 4; top: 50px; bottom: 0; right: calc(var(--dir) - 7px); width: 10px; cursor: col-resize; touch-action: none; }
-  #divDir::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 4px; border-radius: 2px; background: var(--today); opacity: 0; transition: opacity .12s; }
-  #divDir:hover::after, body.arrastando-div #divDir::after { opacity: .85; }
-  body.arrastando-div #dica { display: none; }
+  /* V1.00.52: cada coluna lateral tem a sua largura (--ladoE, --ladoD), sempre deixando pelo menos 400px para o dia (PAINEL_LADO_MIN e PAINEL_DIA_MIN no js/04) */
+  body.painel { --esq: max(250px, min(var(--ladoE, 330px), calc(100vw - 650px))); --dir: max(250px, min(var(--ladoD, 330px), calc(100vw - var(--esq) - 400px))); }
+  body.painel .layout { grid-template-columns: var(--esq) minmax(0, 1fr) var(--dir); align-items: start; }
+  .div-painel { display: none; }
+  body.painel .div-painel { display: block; position: fixed; z-index: 4; top: 50px; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
+  #divEsq { left: calc(var(--esq) - 7px); }
+  #divDir { right: calc(var(--dir) - 7px); }
+  .div-painel::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 4px; border-radius: 2px; background: var(--today); opacity: 0; transition: opacity .12s; }
+  body:not(.arrastando-div) .div-painel:hover::after, .div-painel.on::after { opacity: .85; }
+  body.arrastando-div #dica { display: none !important; }
   body.arrastando-div { cursor: col-resize; user-select: none; }
   /* V1.00.36: sem barras de rolagem no painel (rola com a rodinha do mouse) */
   html:has(body.painel), body.painel .pcol { scrollbar-width: none; }

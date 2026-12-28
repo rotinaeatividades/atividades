@@ -28,7 +28,7 @@ with sync_playwright() as p:
         b: { nome: 'Residencial Beta', tag: 'BETA', cidade: 'Cidade Um', d: { ini: '2026-01-01', prot: '2026-01-08', alv: '2026-03-01', ri: '2026-03-03', bk: '2026-03-05', apr: '2026-08-01' } },
         c: { nome: 'Residencial Gama', tag: 'GAMA', cidade: 'Cidade Um', d: { ini: '2026-12-10' } } } };
       document.getElementById('overlay').hidden = true; render(); }""")
-    ok(pg.evaluate("APP_VERSAO") == "V1.00.51", "PC mostra V1.00.51")
+    ok(pg.evaluate("APP_VERSAO") == "V1.00.52", "PC mostra V1.00.52")
 
     print("--- 1) Visão geral: caixinhas alinhadas")
     pg.click("#kpBtn"); pg.wait_for_timeout(150)

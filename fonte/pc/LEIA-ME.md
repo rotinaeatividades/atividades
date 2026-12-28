@@ -21,7 +21,7 @@ trecho contínuo do arquivo final (nenhum código é reescrito).
 | `js/01_arquivo_sincronizar_desfazer.js` | **`APP_VERSAO`**, abrir/gravar o atividades.json, cópia de emergência (IndexedDB), merge com o celular (`mergeDb`, `mergeBriefing`), desfazer (Ctrl+Z) |
 | `js/02_regras_datas_visualizacao.js` | Atrasadas passam para hoje (`rollover`), datas, feriados, cores, preferências de visualização |
 | `js/03_desenhar_agenda_painel.js` | Desenhar a agenda (`render`), 3 dias/semana e o painel principal (⏳ · dia · 💰📅⚑) |
-| `js/04_interacoes_relatorios.js` | Cliques na agenda, concluir, editar, relatórios, utilidades; V1.00.51: divisória do painel (`larguraPainel`, `limiteDir`, `view.ladoDir`, `#divDir`; limites repetidos no CSS `--dir`) |
+| `js/04_interacoes_relatorios.js` | Cliques na agenda, concluir, editar, relatórios, utilidades; V1.00.51/52: divisórias do painel (`PAINEL_LADOS`, `larguraPainel`, `limiteLado`, `view.ladoEsq`/`ladoDir`, `#divEsq`/`#divDir`; limites repetidos no CSS `--esq`/`--dir`) |
 | `js/05_avisos_marcos_ajustes_menu.js` | 🔔 avisos, ⚑ marcos (datas e avisos), 📋 resumo da semana, 📂 página do empreendimento, ⚙ Ajustes, ☰ menu |
 | `js/06_atividade_anexos_historico_busca.js` | + Nova atividade, 📎 anexos (V1.00.46: 📧 .msg do Outlook com `lerMsgOutlook`, cartão `msgCardHtml`, baixar), 🕓 histórico, 🔎 busca rápida |
 | `js/07_briefing_premio_pdf.js` | 📒 briefing (modelo, tela, edição), 🏆 prêmio, PDF do briefing, bloco de notas |
