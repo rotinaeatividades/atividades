@@ -100,6 +100,7 @@ function mdLigarEventos() {
       case "criar": db.memoriais = db.memoriais || {}; db.memoriais[mdSel] = mdNovo(mdSel); mdAba = "dados"; return mdSalvar(mdSel);
       case "copiar": { const de = document.getElementById("mdCopiarDe").value, x = JSON.parse(JSON.stringify(db.memoriais[de]));
         Object.assign(x, { criado: new Date().toISOString(), rev: null, revisoes: [], revBase: null, cab: mdCabDoBriefing(mdSel), dados: mdDadosDoBriefing(mdSel) });
+        delete x.naoAplica;                       // "Não se aplica" é de cada empreendimento
         x.caixa.ident = mdIdentDoBriefing(mdSel); x.ambientes.forEach(am => { am.id = uid(); am.itens.forEach(it => { it.id = uid(); }); });
         db.memoriais[mdSel] = x; mdAba = "amb"; mdAmb = null; toast(`📋 Copiado de ${de}. Confira os dados gerais (vieram do briefing de ${mdSel}).`); return mdSalvar(mdSel); }
       case "desfazer": return mdDesfazer();
@@ -208,6 +209,7 @@ function mdLigarEventos() {
     if (cx != null && el.value) { mdMem().caixa.secoes[+cx].blocos.push({ id: uid(), tipo: "auto", qual: el.value }); return mdSalvar(mdSel); }
     if (mdSel === "__bib" || !(db.memoriais || {})[mdSel]) return;
     const m = mdMem(), amb = m.ambientes.find(x => x.id === mdAmb);
+    if (el.id === "mdNA") { m.naoAplica = m.naoAplica || {}; if (el.checked) m.naoAplica[mdAba] = true; else delete m.naoAplica[mdAba]; if (!Object.keys(m.naoAplica).length) delete m.naoAplica; return mdSalvar(mdSel); }
     if (ds.campo && amb) { amb[ds.campo] = el.value.trim(); return mdSalvar(mdSel); }
     if (ds.docs) {
       const alvo = ds.docs === "amb" ? amb : ds.docs.startsWith("est:") ? m.estrutura[+ds.docs.slice(4)] : null; if (!alvo) return;

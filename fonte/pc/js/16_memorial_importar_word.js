@@ -300,6 +300,8 @@ async function mdAplicarImport() {
   const copia = await fxCopiaAntes();
   const snap = { em: new Date().toISOString(), k, antes: db.memoriais[k] ? JSON.parse(JSON.stringify(db.memoriais[k])) : null, bib: JSON.parse(JSON.stringify(mdBib())), resumo: "" };
   const m = db.memoriais[k] ? mdGarantir(db.memoriais[k]) : mdNovo(k);
+  // importou, então se aplica: desmarca o "Não se aplica" das abas que receberam conteúdo (V1.00.51)
+  if (m.naoAplica) (p.tipo === "geral" ? [p.g.pontos && "pontos", (p.g.excl.intro || p.g.excl.listas.length || p.g.info) && "excl"] : [p.tipo === "caixa" ? "caixa" : "infra"]).forEach(x => { delete m.naoAplica[x]; });
   const bib = mdBib();
   if (p.tipo === "geral") {
     const g = p.g, L = p.lig;
